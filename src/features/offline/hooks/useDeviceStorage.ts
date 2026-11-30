@@ -5,7 +5,7 @@
  * Kích thước bản đồ và font được tính riêng trong các bundled services.
  */
 import { getFreeDiskStorageAsync, getTotalDiskCapacityAsync } from "expo-file-system/legacy";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { DeviceStorageInfo } from "../types/offline.types";
 
@@ -33,6 +33,9 @@ export function useDeviceStorage() {
   const [storage, setStorage] = useState<DeviceStorageInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(function refresh() { setRevision(function next(value) { return value + 1; }); }, []);
 
   useEffect(function readDeviceStorageEffect() {
     let active = true;
@@ -84,7 +87,7 @@ export function useDeviceStorage() {
     return function cleanupDeviceStorageEffect() {
       active = false;
     };
-  }, []);
+  }, [revision]);
 
-  return { storage, isLoading, error };
+  return { storage, isLoading, error, refresh };
 }

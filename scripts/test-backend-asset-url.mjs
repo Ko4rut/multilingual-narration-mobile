@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { normalizeBackendAssetUrl } from "../src/services/backend-asset-url.ts";
+const origin = "https://demo.ngrok-free.dev";
+const path = "/api/v1/offline/manifests/pack/v1/hash.json";
+assert.equal(normalizeBackendAssetUrl("http://localhost:8000"+path,origin),origin+path);
+assert.equal(normalizeBackendAssetUrl(origin+":8000"+path,origin),origin+path);
+assert.equal(normalizeBackendAssetUrl("http://127.0.0.1:8000/api/v1/assets/audio/a.mp3?x=1",origin),origin+"/api/v1/assets/audio/a.mp3?x=1");
+assert.equal(normalizeBackendAssetUrl("http://localhost:8000"+path,"http://10.0.2.2:8000"),"http://10.0.2.2:8000"+path);
+assert.equal(normalizeBackendAssetUrl("https://cdn.example.com/audio.mp3?token=1",origin),"https://cdn.example.com/audio.mp3?token=1");
+console.log("Backend asset URL cases passed");

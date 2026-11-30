@@ -49,9 +49,15 @@ async function hashFile(file: File): Promise<string> {
 }
 
 async function download(url: string, origin: string, target: File, checksum: string | null, expectedSize?: number): Promise<void> {
-  await File.downloadFileAsync(normalizeBackendAssetUrl(url, origin), target);
-  if (!target.exists || target.size <= 0 || (expectedSize !== undefined && target.size !== expectedSize)) throw new Error("Incomplete offline resource");
-  if (checksum !== null && (await hashFile(target)) !== checksum.toLowerCase()) throw new Error("Offline resource checksum mismatch");
+  const resolved = normalizeBackendAssetUrl(url, origin);
+  try {
+    await File.downloadFileAsync(resolved, target);
+  } catch (cause) {
+    console.warn("Failed offline resource:", new URL(resolved).origin + new URL(resolved).pathname, cause);
+    throw new Error("Không tải được tài nguyên từ " + new URL(resolved).hostname + ". Kiểm tra kết nối và URL phát hành rồi thử lại.");
+  }
+  if (!target.exists || target.size <= 0 || (expectedSize !== undefined && target.size !== expectedSize)) throw new Error("Tài nguyên tải về chưa đầy đủ.");
+  if (checksum !== null && (await hashFile(target)) !== checksum.toLowerCase()) throw new Error("Tài nguyên tải về không khớp mã kiểm tra SHA-256.");
 }
 
 export async function getPublishedPackages(): Promise<{ origin: string; packages: PublishedPackage[] }> {
@@ -201,7 +207,7 @@ function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): Pu
   let imageUrl = "";
   if (item.image !== null) imageUrl = new File(p.directoryUri, imageName(index)).uri;
   return { id: item.poi_id, name: item.poi_name, description: item.poi_location, imageUrl,
-    latitude: Number(item.latitude), longitude: Number(item.longitude), categories: ["Offline POI"],
+    latitude: Number(item.latitude), longitude: Number(item.longitude), categories: [],
     distanceMeters: null, qrCode: "" };
 }
 export async function getLocalPois(origin: string): Promise<PublicPoi[]> {

@@ -29,24 +29,4 @@ export async function getApiBaseUrl(): Promise<string> {
   return parsedUrl.origin;
 }
 
-/** Đổi host localhost trong asset URL sang IP laptop mà điện thoại đang dùng. */
-export function normalizeBackendAssetUrl(
-  rawAssetUrl: string,
-  apiBaseUrl: string,
-): string {
-  const assetUrl = new URL(rawAssetUrl);
-  const apiUrl = new URL(apiBaseUrl);
-
-  if (assetUrl.protocol !== "http:" && assetUrl.protocol !== "https:") {
-    throw new Error("Backend asset URL must use HTTP or HTTPS.");
-  }
-
-  if (assetUrl.hostname === "localhost" || assetUrl.hostname === "127.0.0.1") {
-    if (apiUrl.hostname !== "localhost" && apiUrl.hostname !== "127.0.0.1") {
-      assetUrl.protocol = apiUrl.protocol;
-      assetUrl.host = apiUrl.host;
-    }
-  }
-
-  return assetUrl.toString();
-}
+export { normalizeBackendAssetUrl } from "./backend-asset-url";
