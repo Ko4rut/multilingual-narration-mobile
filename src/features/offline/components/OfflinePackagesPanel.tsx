@@ -5,6 +5,8 @@ import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { getPublishedPackages, installPackage, listInstalledPackages, removeInstalledPackage } from "../services/offline-packages";
 import type { InstalledPackage, PublishedPackage } from "../types/packages";
+import { PackageFilterControls } from "./PackageFilters";
+import { EMPTY_FILTERS, matchesPackage } from "../services/package-filters";
 
 function sizeLabel(bytes: number): string {
   if (bytes < 1048576) return (bytes / 1024).toFixed(0) + " KiB";
@@ -20,6 +22,7 @@ function needsUpdate(pkg: InstalledPackage, record: PublishedPackage): boolean {
 
 export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: () => void }) {
   const theme = useTheme();
+  const [filters,setFilters] = useState({...EMPTY_FILTERS});
   const [installed, setInstalled] = useState<InstalledPackage[]>([]);
   const [catalog, setCatalog] = useState<{ origin: string; packages: PublishedPackage[] } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -101,6 +104,13 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
   const available = (catalog?.packages ?? []).filter(function notInstalled(record) {
     return !installed.some(function match(pkg) { return catalog !== null && samePackage(pkg, catalog.origin, record); });
   });
+  const records = [...installed.map(p=>p.record), ...(catalog?.packages ?? [])];
+  const filteredInstalled = installed.filter(pkg => {
+    const remote = catalog?.packages.find(record=>catalog !== null && samePackage(pkg,catalog.origin,record));
+    const metadata = remote ? {...pkg.record, region_name:remote.region_name ?? pkg.record.region_name, language_name:remote.language_name ?? pkg.record.language_name, included_categories:remote.included_categories ?? pkg.record.included_categories} : pkg.record;
+    return matchesPackage(metadata, remote && needsUpdate(pkg,remote) ? "update" : "installed", filters);
+  });
+  const filteredAvailable = available.filter(record=>matchesPackage(record,"available",filters));
   const totalBytes = installed.reduce(function sum(total, pkg) { return total + pkg.installedBytes; }, 0);
   return <View style={styles.panel}>
     <View style={styles.header}>
@@ -108,12 +118,14 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
       {action("Làm mới", function reload() { void refresh(); }, busy || loading)}
     </View>
     <ThemedText color="textSecondary">Tải theo khu vực và ngôn ngữ để nghe khi không có mạng.</ThemedText>
+    <PackageFilterControls records={records} value={filters} onChange={setFilters} />
     <View style={styles.header}>
-      <ThemedText style={theme.typography.sectionTitle}>Đã tải{localReady && " (" + installed.length + ")"}</ThemedText>
+      <ThemedText style={theme.typography.sectionTitle}>Đã tải{localReady && " (" + filteredInstalled.length + ")"}</ThemedText>
       {localReady && <ThemedText color="textSecondary">{sizeLabel(totalBytes)}</ThemedText>}
     </View>
     {localReady && installed.length === 0 && <ThemedText color="textSecondary">Chưa tải gói nào.</ThemedText>}
-    {installed.map(function renderInstalled(pkg) {
+    {localReady && installed.length > 0 && filteredInstalled.length === 0 && <ThemedText color="textSecondary">Không có gói đã tải phù hợp bộ lọc.</ThemedText>}
+    {filteredInstalled.map(function renderInstalled(pkg) {
       const update = catalog?.packages.find(function match(record) { return catalog !== null && samePackage(pkg, catalog.origin, record) && needsUpdate(pkg, record); });
       return <View key={pkg.directoryUri} style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <ThemedText style={theme.typography.bodyStrong}>{pkg.record.package_name}</ThemedText>
@@ -130,7 +142,8 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
     {loading && <ActivityIndicator color={theme.colors.primary} />}
     {!!catalogError && <ThemedText color="textSecondary">{catalogError}</ThemedText>}
     {!loading && catalog !== null && available.length === 0 && <ThemedText color="textSecondary">Không có gói mới để tải.</ThemedText>}
-    {available.map(function renderPackage(record) {
+    {!loading && available.length > 0 && filteredAvailable.length === 0 && <ThemedText color="textSecondary">Không có gói phù hợp bộ lọc.</ThemedText>}
+    {filteredAvailable.map(function renderPackage(record) {
       return <View key={record.id} style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <ThemedText style={theme.typography.bodyStrong}>{record.package_name}</ThemedText>
         <ThemedText color="textSecondary">v{record.package_version}{record.total_size !== null && " · " + sizeLabel(record.total_size)}</ThemedText>

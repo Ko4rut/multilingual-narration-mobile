@@ -11,6 +11,9 @@ export interface PublishedPackage {
   package_checksum_sha256: string;
   package_status: "PUBLISHED";
   total_size: number | null;
+  region_name?: string | null;
+  language_name?: string | null;
+  included_categories?: { id: string; name: string }[];
 }
 
 export interface ManifestItem {

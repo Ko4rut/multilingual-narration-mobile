@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { EMPTY_FILTERS, matchesPackage, packageOptions } from "../src/features/offline/services/package-filters.ts";
+const p={package_name:"District 3 (English)",package_key:"region:d3|lang:en",region_id:"d3",language_id:"en",region_name:"District 3",language_name:"English",package_version:1,included_categories:[{id:"food",name:"Food"},{id:"history",name:"History"}]};
+assert(matchesPackage(p,"available",{...EMPTY_FILTERS,category:"food",region:"d3",language:"en",status:"available",version:"1"}));
+assert(matchesPackage(p,"installed",{...EMPTY_FILTERS,category:"history",query:"english"}));
+assert(!matchesPackage(p,"available",{...EMPTY_FILTERS,category:"other"}));
+assert(!matchesPackage(p,"available",{...EMPTY_FILTERS,status:"installed"}));
+assert(!matchesPackage(p,"available",{...EMPTY_FILTERS,version:"2"}));
+assert(!matchesPackage({...p,included_categories:undefined},"available",{...EMPTY_FILTERS,category:"food"}));
+assert.equal(packageOptions([p,p]).categories.length,2);
+console.log("Package filter cases passed");

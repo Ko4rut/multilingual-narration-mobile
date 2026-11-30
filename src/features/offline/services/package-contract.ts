@@ -25,6 +25,12 @@ export function parsePublishedPackage(raw: unknown): PublishedPackage {
       (p.total_size !== null && !(typeof p.total_size === "number" && Number.isSafeInteger(p.total_size) && p.total_size >= 0))) {
     throw new Error("Invalid or unsupported published package");
   }
+  if (p.included_categories !== undefined && (!Array.isArray(p.included_categories) || p.included_categories.some(raw => {
+    const c = object(raw); return !string(c.id) || !string(c.name);
+  }))) throw new Error("Invalid package categories");
+  for (const name of [p.region_name, p.language_name]) {
+    if (name !== undefined && name !== null && !string(name)) throw new Error("Invalid package label");
+  }
   return p as unknown as PublishedPackage;
 }
 

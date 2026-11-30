@@ -7,6 +7,7 @@ on:
       - "src/hooks/use-public-pois.ts"
       - "scripts/test-offline-sha256.mjs"
       - "scripts/test-backend-asset-url.mjs"
+      - "scripts/test-package-filters.mjs"
       - ".github/workflows/check-offline-package-download.yml"
       - "package*.json"
 permissions:
@@ -24,4 +25,5 @@ jobs:
       - run: npx tsc --noEmit
       - run: node scripts/test-offline-sha256.mjs
       - run: node scripts/test-backend-asset-url.mjs
+      - run: node scripts/test-package-filters.mjs
       - run: node scripts/check-offline-code-style.mjs
