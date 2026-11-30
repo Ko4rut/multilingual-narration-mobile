@@ -38,7 +38,7 @@ export function DemoApiSettings() {
           { color: theme.colors.textSecondary },
         ]}
       >
-        Enter the laptop LAN address, for example 192.168.1.20:8000.
+        Enter the laptop LAN address, for example 192.168.1.20:8000. For the standard Android Emulator on the same computer, use 10.0.2.2:8000.
       </Text>
       <TextInput
         accessibilityLabel="Laptop API address"

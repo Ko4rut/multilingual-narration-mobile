@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Image,
   ImageBackground,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -30,7 +31,7 @@ export default function ExploreScreen() {
     latitude: location.coords.latitude,
     longitude: location.coords.longitude,
   };
-  const { pois, errorMessage, isLoading } = usePublicPois(currentLocation);
+  const { pois, errorMessage, isLoading, reload } = usePublicPois(currentLocation);
   const filteredPois = useMemo(function filterPois() {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase("en");
 
@@ -128,9 +129,14 @@ export default function ExploreScreen() {
         {isLoading ? (
           <ActivityIndicator color={theme.colors.primary} size="large" />
         ) : errorMessage !== null ? (
-          <ThemedText color="textSecondary" style={styles.feedbackText}>
-            {errorMessage}
-          </ThemedText>
+          <View>
+            <ThemedText color="textSecondary" style={styles.feedbackText}>
+              {errorMessage}
+            </ThemedText>
+            <Pressable accessibilityRole="button" onPress={reload} style={[styles.retryButton, { backgroundColor: theme.colors.card }]}>
+              <ThemedText color="textPrimary">Retry</ThemedText>
+            </Pressable>
+          </View>
         ) : (
           <View style={styles.listItems}>
             {filteredPois.map((poi) => (
@@ -192,6 +198,7 @@ const styles = StyleSheet.create({
   listItems: {
     gap: 15,
   },
+  retryButton: { alignSelf: "center", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
   feedbackText: {
     paddingVertical: 24,
     textAlign: "center",

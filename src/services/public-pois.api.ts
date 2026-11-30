@@ -167,14 +167,30 @@ async function withOfflineFallback<T>(signal: AbortSignal | undefined, online: (
   const abort = function abort() { controller.abort(); };
   signal?.addEventListener("abort", abort, { once: true });
   if (signal?.aborted) controller.abort();
-  const timeout = setTimeout(abort, 8000);
+  let timedOut = false;
+  const timeout = setTimeout(function requestTimeout() {
+    timedOut = true;
+    abort();
+  }, 30000);
   try {
     return await online(controller.signal);
   } catch (cause) {
     if (signal?.aborted) throw cause;
-    const local = await offline();
-    if (signal?.aborted || local === null) throw cause;
-    return local;
+    let local: T | null = null;
+    try {
+      local = await offline();
+    } catch (error) {
+      console.warn("Unable to read installed offline package:", error);
+    }
+    if (signal?.aborted) throw cause;
+    if (local !== null) return local;
+    if (timedOut) {
+      throw new Error("The Backend did not respond within 30 seconds. Check the API address in Settings, then retry.");
+    }
+    if (cause instanceof Error && /fetch failed|network request failed|networkerror|request has been canceled/i.test(cause.message)) {
+      throw new Error("Unable to connect to the Backend. Check the API address in Settings, then retry.");
+    }
+    throw cause;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", abort);
