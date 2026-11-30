@@ -14,6 +14,7 @@ import { getBundledGlyphsStatus, type BundledGlyphsStatus } from "../services/bu
 import { getBundledMapStatus, type BundledMapStatus } from "../services/bundledMap";
 import { useDeviceStorage } from "../hooks/useDeviceStorage";
 import { DeviceStorageCard } from "./DeviceStorageCard";
+import { OfflinePackagesPanel } from "./OfflinePackagesPanel";
 
 interface InstalledMapState {
   map: BundledMapStatus;
@@ -101,9 +102,10 @@ export default function OfflineScreen() {
           )}
           <ThemedText color="textSecondary">© OpenStreetMap contributors · Protomaps.</ThemedText>
         </View>
+        <OfflinePackagesPanel />
         <ThemedText color="textSecondary" style={styles.footer}>
           Bản đồ nền và tên đường có thể sử dụng offline.
-          Nội dung POI, ảnh và audio thuyết minh chưa được tích hợp offline đầy đủ.
+          Tải thêm gói thuyết minh để xem POI và nghe audio khi không có mạng.
         </ThemedText>
       </ScrollView>
     </ThemedView>

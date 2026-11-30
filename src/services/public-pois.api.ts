@@ -1,5 +1,6 @@
 /** API public dùng chung cho Explore và Map. */
 import { getApiBaseUrl, normalizeBackendAssetUrl } from "./api-base-url";
+import { getLocalPois, getLocalNarration } from "@/features/offline/services/offline-packages";
 
 export type PublicPoi = {
   id: string;
@@ -109,7 +110,7 @@ async function requireOk(response: Response): Promise<void> {
   }
 }
 
-export async function getPublicPois(signal?: AbortSignal): Promise<PublicPoiPage> {
+async function getOnlinePois(signal?: AbortSignal): Promise<PublicPoiPage> {
   const apiBaseUrl = await getApiBaseUrl();
   const response = await fetch(apiBaseUrl + "/api/v1/pois?offset=0&limit=100", {
     signal,
@@ -128,7 +129,7 @@ export async function getPublicPois(signal?: AbortSignal): Promise<PublicPoiPage
   };
 }
 
-export async function getPublicPoi(
+async function getOnlinePoi(
   poiId: string,
   signal?: AbortSignal,
 ): Promise<PublicPoi> {
@@ -141,7 +142,7 @@ export async function getPublicPoi(
   return mapPoi(await response.json(), apiBaseUrl);
 }
 
-export async function getPublicPoiNarration(
+async function getOnlinePoiNarration(
   poiId: string,
   languageCode: string,
   signal?: AbortSignal,
@@ -158,4 +159,44 @@ export async function getPublicPoiNarration(
   );
   await requireOk(response);
   return mapNarration(await response.json(), apiBaseUrl);
+}
+
+/** Network-first, fall back to complete installed packages when the API is unreachable. */
+async function withOfflineFallback<T>(signal: AbortSignal | undefined, online: (signal: AbortSignal) => Promise<T>, offline: () => Promise<T | null>): Promise<T> {
+  const controller = new AbortController();
+  const abort = function abort() { controller.abort(); };
+  signal?.addEventListener("abort", abort, { once: true });
+  if (signal?.aborted) controller.abort();
+  const timeout = setTimeout(abort, 8000);
+  try {
+    return await online(controller.signal);
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    const local = await offline();
+    if (signal?.aborted || local === null) throw cause;
+    return local;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+export async function getPublicPois(signal?: AbortSignal): Promise<PublicPoiPage> {
+  return withOfflineFallback(signal, getOnlinePois, async function local() {
+    const items = await getLocalPois(await getApiBaseUrl());
+    if (items.length === 0) return null;
+    return { items, total: items.length };
+  });
+}
+
+export async function getPublicPoi(poiId: string, signal?: AbortSignal): Promise<PublicPoi> {
+  return withOfflineFallback(signal, function online(s) { return getOnlinePoi(poiId, s); }, async function local() {
+    return (await getLocalPois(await getApiBaseUrl())).find(function match(p) { return p.id === poiId; }) ?? null;
+  });
+}
+
+export async function getPublicPoiNarration(poiId: string, languageCode: string, signal?: AbortSignal): Promise<PublicPoiNarration> {
+  return withOfflineFallback(signal, function online(s) { return getOnlinePoiNarration(poiId, languageCode, s); }, async function local() {
+    return getLocalNarration(await getApiBaseUrl(), poiId, languageCode);
+  });
 }

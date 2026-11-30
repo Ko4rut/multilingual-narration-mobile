@@ -1,0 +1,24 @@
+name: Check offline package download
+on:
+  pull_request:
+    paths:
+      - "src/features/offline/**"
+      - "src/services/**"
+      - "src/hooks/use-public-pois.ts"
+      - "scripts/test-offline-sha256.mjs"
+      - ".github/workflows/check-offline-package-download.yml"
+      - "package*.json"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node scripts/test-offline-sha256.mjs
