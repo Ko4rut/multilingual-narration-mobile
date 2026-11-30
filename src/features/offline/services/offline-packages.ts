@@ -1,4 +1,4 @@
-/** Public catalog and durable, verified package installs in the app document directory. */
+/** Quản lý tải, xác minh và lưu gói thuyết minh trong thư mục tài liệu của ứng dụng. */
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { getApiBaseUrl, normalizeBackendAssetUrl } from "@/services/api-base-url";
@@ -11,11 +11,17 @@ const CHUNK = 64 * 1024;
 const MAX_MANIFEST_BYTES = 8 * 1024 * 1024;
 let mutationInProgress = false;
 
-function root(): Directory { return new Directory(Paths.document, "narration-packages"); }
+function root(): Directory {
+  return new Directory(Paths.document, "narration-packages");
+}
 function sourceKey(origin: string, id: string): string {
-  // URL origins are ASCII; encode ID as well to avoid path traversal and collisions.
+  // Mã hóa origin và ID trước khi băm để tạo tên thư mục an toàn.
   const value = encodeURIComponent(origin) + ":" + encodeURIComponent(id);
-  return new Sha256().update(Uint8Array.from(value, function code(c) { return c.charCodeAt(0); })).digest();
+  const bytes = new Uint8Array(value.length);
+  for (let index = 0; index < value.length; index += 1) {
+    bytes[index] = value.charCodeAt(index);
+  }
+  return new Sha256().update(bytes).digest();
 }
 function installName(origin: string, p: PublishedPackage): string {
   return sourceKey(origin, p.id) + "-" + p.package_version + "-" + p.package_checksum_sha256.toLowerCase();
@@ -28,8 +34,11 @@ function audioName(i: number, item: ManifestItem): string {
   if (mime.includes("ogg")) extension = "ogg";
   return "audio-" + i + "." + extension;
 }
-function imageName(i: number): string { return "image-" + i + ".jpg"; }
+function imageName(index: number): string {
+  return "image-" + index + ".jpg";
+}
 
+/** Băm theo từng khối nhỏ để không nạp toàn bộ audio vào RAM. */
 async function hashFile(file: File): Promise<string> {
   const hash = new Sha256();
   const handle = file.open(FileMode.ReadOnly);
@@ -48,6 +57,7 @@ async function hashFile(file: File): Promise<string> {
   } finally { handle.close(); }
 }
 
+/** Tải một tài nguyên, kiểm tra kích thước và checksum nếu có. */
 async function download(url: string, origin: string, target: File, checksum: string | null, expectedSize?: number): Promise<void> {
   const resolved = normalizeBackendAssetUrl(url, origin);
   try {
@@ -60,6 +70,7 @@ async function download(url: string, origin: string, target: File, checksum: str
   if (checksum !== null && (await hashFile(target)) !== checksum.toLowerCase()) throw new Error("Tài nguyên tải về không khớp mã kiểm tra SHA-256.");
 }
 
+/** Đọc đầy đủ catalog phân trang, không chỉ trang đầu tiên. */
 export async function getPublishedPackages(): Promise<{ origin: string; packages: PublishedPackage[] }> {
   const origin = await getApiBaseUrl();
   const packages = new Map<string, PublishedPackage>();
@@ -73,7 +84,7 @@ export async function getPublishedPackages(): Promise<{ origin: string; packages
       const page = await response.json();
       if (!Array.isArray(page.items) || !Number.isSafeInteger(page.total) || page.total < 0) throw new Error("Invalid package page");
       for (const item of page.items) {
-        // Old category-specific scopes are not offered for new mobile downloads.
+        // Bỏ qua scope Category cũ: Mobile chỉ tải gói theo khu vực và ngôn ngữ.
         if (item.category_id !== null || item.schema_version !== 1) continue;
         const p = parsePublishedPackage(item);
         packages.set(p.id, p);
@@ -86,6 +97,7 @@ export async function getPublishedPackages(): Promise<{ origin: string; packages
   } finally { clearTimeout(timer); }
 }
 
+/** Chỉ trả về gói có manifest, metadata và tất cả file cần thiết. */
 async function readInstall(directory: Directory): Promise<InstalledPackage | null> {
   try {
     const metadata = new File(directory, "installed.json");
@@ -134,6 +146,7 @@ export async function listInstalledPackages(): Promise<InstalledPackage[]> {
   return Array.from(latest.values());
 }
 
+/** Tuần tự hóa việc cài đặt, xác minh từng tài nguyên trước khi công bố gói local. */
 export async function installPackage(origin: string, record: PublishedPackage, progress: (done: number, total: number) => void): Promise<void> {
   if (Platform.OS === "web") throw new Error("Offline downloads require a native app");
   if (mutationInProgress) throw new Error("Another offline operation is in progress");
@@ -144,7 +157,7 @@ export async function installPackage(origin: string, record: PublishedPackage, p
     const name = installName(origin, record);
     const destination = new Directory(directory, name);
     if (destination.exists && await readInstall(destination)) return;
-    // Clean interrupted downloads; never replace the old installed version before verification.
+    // Tải vào thư mục tạm; giữ bản đã cài cho đến khi bản mới được xác minh.
     const stage = new Directory(directory, name + ".partial");
     if (stage.exists) stage.delete();
     stage.create();
@@ -154,7 +167,14 @@ export async function installPackage(origin: string, record: PublishedPackage, p
       await download(record.package_url, origin, manifestFile, record.package_checksum_sha256);
       if (manifestFile.size > MAX_MANIFEST_BYTES) throw new Error("Offline manifest is too large");
       const manifest = parseManifest(JSON.parse(await manifestFile.text()), record);
-      const total = 1 + manifest.items.reduce(function count(sum, item) { return sum + 1 + Number(item.image !== null); }, 0);
+      // Một manifest, một audio cho mỗi POI và một ảnh nếu có.
+      let total = 1;
+      for (const item of manifest.items) {
+        total += 1;
+        if (item.image !== null) {
+          total += 1;
+        }
+      }
       let done = 1;
       progress(done, total);
       for (let i = 0; i < manifest.items.length; i++) {
@@ -172,15 +192,15 @@ export async function installPackage(origin: string, record: PublishedPackage, p
       if (destination.exists) destination.delete();
       await stage.move(destination);
       if (!await readInstall(destination)) throw new Error("Unable to verify local package installation");
-      // Old versions remain usable if any download fails; only clean after commit.
+      // Chỉ dọn bản cũ sau khi bản mới đã được cài và kiểm tra.
       for (const old of await allInstalls()) {
         if (old.origin === origin && old.record.id === record.id && old.directoryUri !== destination.uri &&
             old.record.package_version <= record.package_version) {
-          try { new Directory(old.directoryUri).delete(); } catch { /* Retry cleanup on deletion. */ }
+          try { new Directory(old.directoryUri).delete(); } catch { /* Có thể dọn lại khi người dùng xóa gói. */ }
         }
       }
     } finally {
-      // move mutates stage.uri: always use the original partial path.
+      // move() đổi URI của stage; dùng đường dẫn tạm ban đầu khi dọn file.
       const unfinished = new Directory(directory, name + ".partial");
       if (unfinished.exists) unfinished.delete();
     }
@@ -199,8 +219,15 @@ export async function removeInstalledPackage(pkg: InstalledPackage): Promise<voi
 
 async function localPackages(origin: string): Promise<InstalledPackage[]> {
   const packages = await listInstalledPackages();
-  return packages.filter(function sameOrigin(p) { return p.origin === origin; })
-    .sort(function newest(a,b) { return b.record.package_version - a.record.package_version; });
+  const matching: InstalledPackage[] = [];
+  for (const pkg of packages) {
+    if (pkg.origin === origin) {
+      matching.push(pkg);
+    }
+  }
+  return matching.sort(function newest(first, second) {
+    return second.record.package_version - first.record.package_version;
+  });
 }
 
 function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): PublicPoi {
@@ -210,20 +237,33 @@ function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): Pu
     latitude: Number(item.latitude), longitude: Number(item.longitude), categories: [],
     distanceMeters: null, qrCode: "" };
 }
+/** Một POI có thể nằm trong nhiều gói ngôn ngữ; chỉ hiển thị một lần. */
 export async function getLocalPois(origin: string): Promise<PublicPoi[]> {
   const result = new Map<string, PublicPoi>();
   for (const p of await localPackages(origin)) {
-    p.manifest.items.forEach(function add(item, index) {
-      if (!result.has(item.poi_id)) result.set(item.poi_id, mapLocalPoi(p,item,index));
-    });
+    for (let index = 0; index < p.manifest.items.length; index += 1) {
+      const item = p.manifest.items[index];
+      if (!result.has(item.poi_id)) {
+        result.set(item.poi_id, mapLocalPoi(p, item, index));
+      }
+    }
   }
   return Array.from(result.values());
 }
+/** Chỉ sử dụng đúng ngôn ngữ đã tải; không giả lập bản dịch khác. */
 export async function getLocalNarration(origin: string, poiId: string, languageCode: string): Promise<PublicPoiNarration | null> {
   for (const p of await localPackages(origin)) {
     if (p.manifest.language_code.toLowerCase() !== languageCode.toLowerCase()) continue;
-    const index = p.manifest.items.findIndex(function match(item) { return item.poi_id === poiId; });
-    if (index < 0) continue;
+    let index = -1;
+    for (let itemIndex = 0; itemIndex < p.manifest.items.length; itemIndex += 1) {
+      if (p.manifest.items[itemIndex].poi_id === poiId) {
+        index = itemIndex;
+        break;
+      }
+    }
+    if (index < 0) {
+      continue;
+    }
     const item = p.manifest.items[index];
     return { contentId: item.content_id, title: item.narration_title, script: item.narration_script,
       languageCode: p.manifest.language_code, requestedLanguageCode: languageCode, isFallback: false,

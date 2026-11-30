@@ -1,4 +1,4 @@
-/** Incremental SHA-256 for native files; no WebCrypto or new native module required. */
+/** SHA-256 tăng dần theo khối 64 byte; không cần nạp toàn bộ file hoặc thêm native module. */
 const K = new Uint32Array([
   0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
   0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
@@ -20,10 +20,13 @@ export class Sha256 {
   private length = 0;
   private finished = false;
 
+  /** Mở rộng message schedule và thực hiện 64 vòng nén SHA-256. */
   private compress(): void {
     const w = this.words;
     const view = new DataView(this.block.buffer);
-    for (let i = 0; i < 16; i++) w[i] = view.getUint32(i * 4);
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(i * 4);
+    }
     for (let i = 16; i < 64; i++) {
       const x = w[i-15], y = w[i-2];
       w[i] = w[i-16] + (rotate(x,7)^rotate(x,18)^(x>>>3)) + w[i-7] + (rotate(y,17)^rotate(y,19)^(y>>>10));
@@ -32,10 +35,19 @@ export class Sha256 {
     for (let i = 0; i < 64; i++) {
       const t1 = (h + (rotate(e,6)^rotate(e,11)^rotate(e,25)) + ((e&f)^(~e&g)) + K[i] + w[i]) | 0;
       const t2 = ((rotate(a,2)^rotate(a,13)^rotate(a,22)) + ((a&b)^(a&c)^(b&c))) | 0;
-      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + t1) | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (t1 + t2) | 0;
     }
     const values = [a,b,c,d,e,f,g,h];
-    for (let i=0; i<8; i++) this.state[i] += values[i];
+    for (let i = 0; i < 8; i += 1) {
+      this.state[i] += values[i];
+    }
   }
 
   update(bytes: Uint8Array): this {
@@ -47,11 +59,15 @@ export class Sha256 {
       this.block.set(bytes.subarray(offset, offset + take), this.used);
       this.used += take;
       offset += take;
-      if (this.used === 64) { this.compress(); this.used = 0; }
+      if (this.used === 64) {
+        this.compress();
+        this.used = 0;
+      }
     }
     return this;
   }
 
+  /** Thêm padding và độ dài bit theo chuẩn trước khi trả về chuỗi hex. */
   digest(): string {
     if (this.finished) throw new Error("Hash already finalized");
     this.finished = true;
@@ -66,6 +82,10 @@ export class Sha256 {
     view.setUint32(56, Math.floor(this.length / 0x20000000));
     view.setUint32(60, (this.length * 8) >>> 0);
     this.compress();
-    return Array.from(this.state, function hex(word) { return word.toString(16).padStart(8,"0"); }).join("");
+    let result = "";
+    for (const word of this.state) {
+      result += word.toString(16).padStart(8, "0");
+    }
+    return result;
   }
 }

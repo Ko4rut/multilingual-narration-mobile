@@ -1,6 +1,6 @@
 /** Màn hình khám phá: hiển thị danh sách POI và điều hướng tới trang chi tiết. */
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -27,10 +27,10 @@ export default function ExploreScreen() {
   const theme = useTheme();
   const { location } = useUserLocation();
   const [searchQuery, setSearchQuery] = useState("");
-  const currentLocation = location === null ? null : {
-    latitude: location.coords.latitude,
-    longitude: location.coords.longitude,
-  };
+  let currentLocation: { latitude: number; longitude: number } | null = null;
+  if (location !== null) {
+    currentLocation = { latitude: location.coords.latitude, longitude: location.coords.longitude };
+  }
   const { pois, errorMessage, isLoading, reload } = usePublicPois(currentLocation);
   const filteredPois = useMemo(function filterPois() {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase("en");
@@ -39,9 +39,13 @@ export default function ExploreScreen() {
       return pois;
     }
 
-    return pois.filter((poi) =>
-      poi.name.toLocaleLowerCase("en").includes(normalizedQuery),
-    );
+    const matches = [];
+    for (const poi of pois) {
+      if (poi.name.toLocaleLowerCase("en").includes(normalizedQuery)) {
+        matches.push(poi);
+      }
+    }
+    return matches;
   }, [pois, searchQuery]);
 
   function handlePoiPress(poi: ExplorePointOfInterest) {
@@ -49,6 +53,27 @@ export default function ExploreScreen() {
       pathname: "/poi/[id]",
       params: { id: poi.id },
     });
+  }
+
+  // Tách ba trạng thái hiển thị để không lồng điều kiện trong JSX.
+  let listContent: ReactNode;
+  if (isLoading) {
+    listContent = <ActivityIndicator color={theme.colors.primary} size="large" />;
+  } else if (errorMessage !== null) {
+    listContent = (
+      <View>
+        <ThemedText color="textSecondary" style={styles.feedbackText}>{errorMessage}</ThemedText>
+        <Pressable accessibilityRole="button" onPress={reload} style={[styles.retryButton, { backgroundColor: theme.colors.card }]}>
+          <ThemedText color="textPrimary">Retry</ThemedText>
+        </Pressable>
+      </View>
+    );
+  } else {
+    const cards: ReactNode[] = [];
+    for (const poi of filteredPois) {
+      cards.push(<PoiCard key={poi.id} poi={poi} onPress={handlePoiPress} />);
+    }
+    listContent = <View style={styles.listItems}>{cards}</View>;
   }
 
   return (
@@ -126,24 +151,7 @@ export default function ExploreScreen() {
         showsVerticalScrollIndicator={false}
         style={styles.listScroll}
       >
-        {isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} size="large" />
-        ) : errorMessage !== null ? (
-          <View>
-            <ThemedText color="textSecondary" style={styles.feedbackText}>
-              {errorMessage}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={reload} style={[styles.retryButton, { backgroundColor: theme.colors.card }]}>
-              <ThemedText color="textPrimary">Retry</ThemedText>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.listItems}>
-            {filteredPois.map((poi) => (
-              <PoiCard key={poi.id} poi={poi} onPress={handlePoiPress} />
-            ))}
-          </View>
-        )}
+        {listContent}
       </ScrollView>
     </ThemedView>
   );

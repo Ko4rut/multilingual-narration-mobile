@@ -1,4 +1,4 @@
-/** Validate remote JSON before using IDs, coordinates, sizes, or resource URLs. */
+/** Kiểm tra dữ liệu JSON từ Backend trước khi sử dụng ID, tọa độ hoặc URL tải file. */
 import type { PackageManifest, PublishedPackage } from "../types/packages";
 
 function object(value: unknown): Record<string, unknown> {
@@ -25,9 +25,18 @@ export function parsePublishedPackage(raw: unknown): PublishedPackage {
       (p.total_size !== null && !(typeof p.total_size === "number" && Number.isSafeInteger(p.total_size) && p.total_size >= 0))) {
     throw new Error("Invalid or unsupported published package");
   }
-  if (p.included_categories !== undefined && (!Array.isArray(p.included_categories) || p.included_categories.some(raw => {
-    const c = object(raw); return !string(c.id) || !string(c.name);
-  }))) throw new Error("Invalid package categories");
+  // Metadata mở rộng là tùy chọn để tương thích với gói đã tải từ API cũ.
+  if (p.included_categories !== undefined) {
+    if (!Array.isArray(p.included_categories)) {
+      throw new Error("Invalid package categories");
+    }
+    for (const rawCategory of p.included_categories) {
+      const category = object(rawCategory);
+      if (!string(category.id) || !string(category.name)) {
+        throw new Error("Invalid package categories");
+      }
+    }
+  }
   for (const name of [p.region_name, p.language_name]) {
     if (name !== undefined && name !== null && !string(name)) throw new Error("Invalid package label");
   }
@@ -42,9 +51,12 @@ export function parseManifest(raw: unknown, record: PublishedPackage): PackageMa
     throw new Error("Manifest does not match the published package");
   }
   if ((record.category_id === null) !== (m.category_code === null)) throw new Error("Manifest scope mismatch");
-  const pois = new Set<string>(), contents = new Set<string>();
+  // Set phát hiện POI hoặc content trùng mà không cần vòng lặp lồng nhau.
+  const pois = new Set<string>();
+  const contents = new Set<string>();
   for (const rawItem of m.items) {
-    const i = object(rawItem), a = object(i.audio);
+    const i = object(rawItem);
+    const a = object(i.audio);
     if (!string(i.poi_id) || !string(i.poi_name) || typeof i.poi_location !== "string" ||
         !numberIn(i.latitude,-90,90) || !numberIn(i.longitude,-180,180) ||
         !numberIn(i.trigger_radius_meter,0,Number.MAX_SAFE_INTEGER) ||
@@ -57,7 +69,8 @@ export function parseManifest(raw: unknown, record: PublishedPackage): PackageMa
       const img = object(i.image);
       if (!url(img.url) || (img.sha256 !== null && !hash(img.sha256))) throw new Error("Invalid image reference");
     }
-    pois.add(i.poi_id); contents.add(i.content_id);
+    pois.add(i.poi_id);
+    contents.add(i.content_id);
   }
   return m as unknown as PackageManifest;
 }

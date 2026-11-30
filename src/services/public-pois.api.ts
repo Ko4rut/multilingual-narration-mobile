@@ -123,10 +123,11 @@ async function getOnlinePois(signal?: AbortSignal): Promise<PublicPoiPage> {
     throw new Error("The POI list response is invalid.");
   }
 
-  return {
-    items: body.items.map((item) => mapPoi(item, apiBaseUrl)),
-    total: body.total,
-  };
+  const items: PublicPoi[] = [];
+  for (const item of body.items) {
+    items.push(mapPoi(item, apiBaseUrl));
+  }
+  return { items, total: body.total };
 }
 
 async function getOnlinePoi(
@@ -161,7 +162,7 @@ async function getOnlinePoiNarration(
   return mapNarration(await response.json(), apiBaseUrl);
 }
 
-/** Network-first, fall back to complete installed packages when the API is unreachable. */
+/** Ưu tiên API online; chỉ đọc dữ liệu đã tải nếu request thất bại. */
 async function withOfflineFallback<T>(signal: AbortSignal | undefined, online: (signal: AbortSignal) => Promise<T>, offline: () => Promise<T | null>): Promise<T> {
   const controller = new AbortController();
   const abort = function abort() { controller.abort(); };
@@ -207,7 +208,13 @@ export async function getPublicPois(signal?: AbortSignal): Promise<PublicPoiPage
 
 export async function getPublicPoi(poiId: string, signal?: AbortSignal): Promise<PublicPoi> {
   return withOfflineFallback(signal, function online(s) { return getOnlinePoi(poiId, s); }, async function local() {
-    return (await getLocalPois(await getApiBaseUrl())).find(function match(p) { return p.id === poiId; }) ?? null;
+    const pois = await getLocalPois(await getApiBaseUrl());
+    for (const poi of pois) {
+      if (poi.id === poiId) {
+        return poi;
+      }
+    }
+    return null;
   });
 }
 
