@@ -78,6 +78,27 @@ function sortedOptions(values: Map<string, string>): FilterOption[] {
   });
 }
 
+/**
+ * Chỉ tạo lựa chọn khi Backend cung cấp tên thật.
+ * ID dùng làm khóa lọc, tuyệt đối không dùng làm nhãn hiển thị.
+ * Gói cũ thiếu tên vẫn có thể tải/xóa, nhưng không sinh option giả.
+ */
+function addNamedOption(values: Map<string, string>, id: string, name: string | null | undefined): void {
+  if (typeof name !== "string") {
+    return;
+  }
+
+  const label = name.trim();
+  if (label.length === 0) {
+    return;
+  }
+
+  // Catalog được đưa vào trước dữ liệu local; giữ tên hợp lệ đầu tiên.
+  if (!values.has(id)) {
+    values.set(id, label);
+  }
+}
+
 /** Sinh lựa chọn từ dữ liệu thật; Map/Set loại bỏ các ID và phiên bản trùng nhau. */
 export function packageOptions(records: PublishedPackage[]) {
   const regions = new Map<string, string>();
@@ -86,14 +107,11 @@ export function packageOptions(records: PublishedPackage[]) {
   const versions = new Set<number>();
 
   for (const record of records) {
-    if (record.region_name || !regions.has(record.region_id)) {
-      regions.set(record.region_id, record.region_name || record.region_id);
-    }
-    if (record.language_name || !languages.has(record.language_id)) {
-      languages.set(record.language_id, record.language_name || record.language_id);
-    }
+    addNamedOption(regions, record.region_id, record.region_name);
+    addNamedOption(languages, record.language_id, record.language_name);
+
     for (const category of record.included_categories ?? []) {
-      categories.set(category.id, category.name);
+      addNamedOption(categories, category.id, category.name);
     }
     versions.add(record.package_version);
   }

@@ -125,8 +125,8 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
             <ThemedText style={theme.typography.heading}>{selectedGroup?.label}</ThemedText>
             <ScrollView style={styles.options}>
               {optionRows}
-              {selectedGroup?.key === "category" && selectedGroup.options.length === 0 && (
-                <ThemedText color="textSecondary">Chưa có thông tin danh mục từ Backend.</ThemedText>
+              {selectedGroup !== null && selectedGroup.options.length === 0 && (
+                <ThemedText color="textSecondary">Chưa có dữ liệu {selectedGroup.label.toLocaleLowerCase()}. Làm mới danh sách khi có mạng để nhận tên từ Backend.</ThemedText>
               )}
             </ScrollView>
             <Pressable accessibilityRole="button" onPress={closeSheet} style={styles.option}>
