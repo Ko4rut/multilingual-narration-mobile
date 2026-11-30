@@ -24,11 +24,11 @@ interface ActionProps {
 function PackageAction({ label, onPress, disabled = false, primary = false }: ActionProps) {
   const theme = useTheme();
   let backgroundColor = theme.colors.surface;
-  let textColor: "white" | "textPrimary" = "textPrimary";
+  let textColor = theme.colors.textPrimary;
   let opacity = 1;
   if (primary) {
     backgroundColor = theme.colors.primary;
-    textColor = "white";
+    textColor = theme.colors.white;
   }
   if (disabled) {
     opacity = 0.5;
@@ -36,7 +36,7 @@ function PackageAction({ label, onPress, disabled = false, primary = false }: Ac
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
       style={[styles.action, { backgroundColor, opacity }]}>
-      <ThemedText color={textColor}>{label}</ThemedText>
+      <ThemedText style={{ color: textColor }}>{label}</ThemedText>
     </Pressable>
   );
 }

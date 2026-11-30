@@ -66,17 +66,17 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
       selectedGroup = group;
     }
     let backgroundColor = theme.colors.card;
-    let textColor: "white" | "textPrimary" = "textPrimary";
+    let textColor = theme.colors.textPrimary;
     if (value[group.key]) {
       hasActiveFilter = true;
       backgroundColor = theme.colors.primary;
-      textColor = "white";
+      textColor = theme.colors.white;
     }
     chips.push(
       <Pressable key={group.key} accessibilityRole="button"
         onPress={function openGroup() { setOpen(group.key); }}
         style={[styles.chip, { backgroundColor }]}>
-        <ThemedText color={textColor}>{selectedLabel(group, value[group.key])} ▾</ThemedText>
+        <ThemedText style={{ color: textColor }}>{selectedLabel(group, value[group.key])} ▾</ThemedText>
       </Pressable>,
     );
   }
