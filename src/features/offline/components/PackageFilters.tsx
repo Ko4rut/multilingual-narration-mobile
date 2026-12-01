@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
-import { EMPTY_FILTERS, packageOptions, type FilterOption, type PackageFilters as Filters } from "../services/package-filters";
+import { packageOptions, type FilterOption, type PackageFilters as Filters } from "../services/package-filters";
 import type { PublishedPackage } from "../types/packages";
 
 type FilterKey = keyof Filters;
@@ -40,9 +40,6 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
   function closeSheet(): void {
     setOpen(null);
   }
-  function resetFilters(): void {
-    onChange({ ...EMPTY_FILTERS });
-  }
   function selectOption(key: FilterKey, selectedValue: string): void {
     onChange({ ...value, [key]: selectedValue });
     closeSheet();
@@ -50,7 +47,6 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
 
   // Chuẩn bị danh sách nút và nhóm đang chọn trước khi render JSX.
   let selectedGroup: FilterGroup | null = null;
-  let hasActiveFilter = false;
   const chips: ReactNode[] = [];
   for (const group of groups) {
     if (group.key === open) {
@@ -59,7 +55,6 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
     let backgroundColor = theme.colors.card;
     let textColor = theme.colors.textPrimary;
     if (value[group.key]) {
-      hasActiveFilter = true;
       backgroundColor = theme.colors.primary;
       textColor = theme.colors.white;
     }
@@ -76,7 +71,7 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
   const optionRows: ReactNode[] = [];
   if (selectedGroup !== null) {
     const group = selectedGroup;
-    const choices = [{ value: "", label: "All" }, ...group.options];
+    const choices = [{ value: "", label: "None" }, ...group.options];
     for (const option of choices) {
       const isSelected = value[group.key] === option.value;
       let backgroundColor = theme.colors.background;
@@ -100,11 +95,6 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
     <View style={styles.container}>
       <View style={styles.chips}>
         {chips}
-        {hasActiveFilter && (
-          <Pressable accessibilityRole="button" onPress={resetFilters} style={styles.chip}>
-            <ThemedText color="textSecondary">Clear filters</ThemedText>
-          </Pressable>
-        )}
       </View>
       <Modal visible={selectedGroup !== null} transparent animationType="slide" onRequestClose={closeSheet}>
         <View style={styles.overlay}>

@@ -70,6 +70,7 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
     return buildPackageView(state.installed, state.catalog, filters);
   }, [state.installed, state.catalog, filters]);
   const hasRequiredDownloadFilters = filters.region !== "" && filters.language !== "";
+  const hasActiveFilters = filters.region !== "" || filters.language !== "" || filters.category !== "";
   const disabled = state.busy || state.loading;
 
   function confirmRemove(pkg: InstalledPackage): void {
@@ -108,17 +109,19 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
   const availableCards: ReactNode[] = [];
   for (const record of hasRequiredDownloadFilters ? view.availableRows : []) {
     const isDownloading = state.operation?.id === record.id;
-    let versionLabel = "v" + record.package_version;
+    let packageDetails = `${record.poi_count} POI`;
     if (record.total_size !== null) {
-      versionLabel += " · " + sizeLabel(record.total_size);
+      packageDetails += " · " + sizeLabel(record.total_size);
+    } else {
+      packageDetails += " · Size unavailable";
     }
     availableCards.push(
       <View key={record.id} style={[styles.availableCard, { backgroundColor: theme.colors.card }]}>
         <View style={styles.availableSummary}>
           <ThemedText numberOfLines={1} style={theme.typography.bodyStrong}>
-            {record.package_name}
+            {record.package_name} · v{record.package_version}
           </ThemedText>
-          <ThemedText color="textSecondary"> · {versionLabel}</ThemedText>
+          <ThemedText color="textSecondary">{packageDetails}</ThemedText>
         </View>
         <Pressable
           accessibilityLabel={`Download ${record.package_name}`}
@@ -173,15 +176,15 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
           <PackageFilterControls records={view.records} value={filters} onChange={setFilters} />
         </View>
         <Pressable
-          accessibilityLabel="Refresh narration packages"
+          accessibilityLabel="Reset package filters"
           accessibilityRole="button"
-          disabled={disabled}
-          onPress={function reload() { void state.refresh(); }}
+          disabled={!hasActiveFilters}
+          onPress={function resetFilters() { setFilters({ ...EMPTY_FILTERS }); }}
           style={[
-            styles.refreshButton,
+            styles.resetButton,
             {
               backgroundColor: theme.colors.card,
-              opacity: disabled ? 0.5 : 1,
+              opacity: hasActiveFilters ? 1 : 0.5,
             },
           ]}
         >
@@ -222,7 +225,7 @@ const styles = StyleSheet.create({
   panel: { marginTop: 16, gap: 12 },
   filterRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   filters: { flex: 1 },
-  refreshButton: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  resetButton: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   card: { padding: 16, borderRadius: 12, gap: 8 },
   availableCard: {
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  availableSummary: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
+  availableSummary: { flex: 1, minWidth: 0, gap: 2 },
   downloadButton: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   action: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, alignItems: "center" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

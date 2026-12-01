@@ -22,6 +22,7 @@ export function parsePublishedPackage(raw: unknown): PublishedPackage {
       !positive(p.package_version) || p.schema_version !== 1 ||
       !string(p.region_id) || !string(p.language_id) || (p.category_id !== null && !string(p.category_id)) ||
       !url(p.package_url) || !hash(p.package_checksum_sha256) || p.package_status !== "PUBLISHED" ||
+      (p.poi_count !== undefined && !(typeof p.poi_count === "number" && Number.isSafeInteger(p.poi_count) && p.poi_count >= 0)) ||
       (p.total_size !== null && !(typeof p.total_size === "number" && Number.isSafeInteger(p.total_size) && p.total_size >= 0))) {
     throw new Error("Invalid or unsupported published package");
   }
@@ -40,7 +41,11 @@ export function parsePublishedPackage(raw: unknown): PublishedPackage {
   for (const name of [p.region_name, p.language_name]) {
     if (name !== undefined && name !== null && !string(name)) throw new Error("Invalid package label");
   }
-  return p as unknown as PublishedPackage;
+  return {
+    ...p,
+    // Metadata đã lưu từ API cũ chưa có poi_count; manifest vẫn cung cấp số thật sau khi tải.
+    poi_count: typeof p.poi_count === "number" ? p.poi_count : 0,
+  } as unknown as PublishedPackage;
 }
 
 export function parseManifest(raw: unknown, record: PublishedPackage): PackageManifest {
