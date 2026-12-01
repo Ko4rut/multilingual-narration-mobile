@@ -41,10 +41,14 @@ export function parsePublishedPackage(raw: unknown): PublishedPackage {
   for (const name of [p.region_name, p.language_name]) {
     if (name !== undefined && name !== null && !string(name)) throw new Error("Invalid package label");
   }
+  let poiCount = 0;
+  if (typeof p.poi_count === "number") {
+    poiCount = p.poi_count;
+  }
   return {
     ...p,
     // Metadata đã lưu từ API cũ chưa có poi_count; manifest vẫn cung cấp số thật sau khi tải.
-    poi_count: typeof p.poi_count === "number" ? p.poi_count : 0,
+    poi_count: poiCount,
   } as unknown as PublishedPackage;
 }
 

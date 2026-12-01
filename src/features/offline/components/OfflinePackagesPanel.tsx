@@ -107,8 +107,26 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
   }
 
   const availableCards: ReactNode[] = [];
-  for (const record of hasRequiredDownloadFilters ? view.availableRows : []) {
+  let availableRows: PublishedPackage[] = [];
+  if (hasRequiredDownloadFilters) {
+    availableRows = view.availableRows;
+  }
+  for (const record of availableRows) {
     const isDownloading = state.operation?.id === record.id;
+    let downloadOpacity = 1;
+    if (disabled && !isDownloading) {
+      downloadOpacity = 0.5;
+    }
+    let downloadControl: ReactNode = (
+      <SymbolView
+        name={{ ios: "arrow.down", android: "download", web: "download" }}
+        size={20}
+        tintColor={theme.colors.white}
+      />
+    );
+    if (isDownloading) {
+      downloadControl = <ActivityIndicator color={theme.colors.white} size="small" />;
+    }
     let packageDetails = `${record.poi_count} POI`;
     if (record.total_size !== null) {
       packageDetails += " · " + sizeLabel(record.total_size);
@@ -132,19 +150,11 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
             styles.downloadButton,
             {
               backgroundColor: theme.colors.primary,
-              opacity: disabled && !isDownloading ? 0.5 : 1,
+              opacity: downloadOpacity,
             },
           ]}
         >
-          {isDownloading ? (
-            <ActivityIndicator color={theme.colors.white} size="small" />
-          ) : (
-            <SymbolView
-              name={{ ios: "arrow.down", android: "download", web: "download" }}
-              size={20}
-              tintColor={theme.colors.white}
-            />
-          )}
+          {downloadControl}
         </Pressable>
       </View>,
     );
@@ -168,6 +178,10 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
       availableNotice = "No packages match the filters.";
     }
   }
+  let resetOpacity = 0.5;
+  if (hasActiveFilters) {
+    resetOpacity = 1;
+  }
 
   return (
     <View style={styles.panel}>
@@ -184,7 +198,7 @@ export function OfflinePackagesPanel({ onStorageChanged }: { onStorageChanged?: 
             styles.resetButton,
             {
               backgroundColor: theme.colors.card,
-              opacity: hasActiveFilters ? 1 : 0.5,
+              opacity: resetOpacity,
             },
           ]}
         >
