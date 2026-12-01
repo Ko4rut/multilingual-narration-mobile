@@ -14,7 +14,7 @@ export function useBundledMapResources(): BundledMapResources {
   const resources = useContext(BundledMapUriContext);
 
   if (resources === null) {
-    throw new Error("Các tài nguyên bản đồ offline chưa được chuẩn bị.");
+    throw new Error("Offline map resources have not been prepared.");
   }
 
   return resources;

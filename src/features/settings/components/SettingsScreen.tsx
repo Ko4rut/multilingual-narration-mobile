@@ -1,6 +1,5 @@
 /** Màn hình ghép hook preferences với các nhóm UI cài đặt ứng dụng. */
 import {
-    Alert,
     ScrollView,
     StyleSheet,
     Switch,
@@ -12,48 +11,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/use-theme";
 
 import {
-    APP_VERSION_LABEL,
     SETTINGS_PICKER_COPY,
-    VOICE_PARTNERS_ALERT,
 } from "../constants/preferences";
-import {
-    MOCK_AUDIO_QUALITY_OPTIONS,
-    MOCK_LANGUAGE_OPTIONS,
-} from "../data/mock-settings-options";
 import { useSettingsPreferences } from "../hooks/useSettingsPreferences";
-import type {
-    AudioQualityOption,
-    LanguageOption,
-} from "../types/settings.types";
 import { DemoApiSettings } from "./DemoApiSettings";
 import { SettingsOptionPickerModal } from "./SettingsOptionPickerModal";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSection } from "./SettingsSection";
 
-// Cung cấp tên bản địa làm nội dung phụ cho lựa chọn ngôn ngữ.
-function getLanguageSupportingText(language: LanguageOption) {
-  if (language.nativeLabel === language.label) {
-    return undefined;
-  }
-
-  return language.nativeLabel;
-}
-
-// Cung cấp mô tả mức sử dụng dữ liệu cho lựa chọn chất lượng âm thanh.
-function getAudioQualitySupportingText(audioQuality: AudioQualityOption) {
-  return audioQuality.description;
-}
-
 export default function SettingsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { appearance, audioQuality, autoplay, language } =
+  const { appearance, autoplay, language } =
     useSettingsPreferences();
-
-  // Mở thông tin về các đối tác cung cấp giọng thuyết minh.
-  function handleVoicePartnersPress() {
-    Alert.alert(VOICE_PARTNERS_ALERT.title, VOICE_PARTNERS_ALERT.message);
-  }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
@@ -98,19 +68,7 @@ export default function SettingsScreen() {
             label="Default Language"
             onPress={language.openPicker}
             showChevron
-            value={language.selected.label}
-          />
-
-          <SettingsRow
-            icon={{
-              ios: "speaker.wave.2.fill",
-              android: "volume_up",
-              web: "volume_up",
-            }}
-            label="Audio Quality"
-            onPress={audioQuality.openPicker}
-            showChevron
-            value={audioQuality.selected.label}
+            value={language.isLoading ? "Loading..." : language.selected.label}
           />
 
           {/* Truyền Switch qua control để SettingsRow có thể tái sử dụng với nhiều loại input. */}
@@ -162,17 +120,6 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
-        {/* Nhóm thông tin hệ thống và dữ liệu chỉ đọc. */}
-        <SettingsSection title="System Info">
-          <SettingsRow label="Version" value={APP_VERSION_LABEL} />
-
-          <SettingsRow
-            label="Narration Voice Partners"
-            onPress={handleVoicePartnersPress}
-            showChevron
-          />
-        </SettingsSection>
-
         {/* Cho phép điện thoại dùng IP LAN của laptop khi demo. */}
         <SettingsSection title="API Settings for Demo">
           <DemoApiSettings />
@@ -182,27 +129,13 @@ export default function SettingsScreen() {
       <SettingsOptionPickerModal
         accessibilityLabel={SETTINGS_PICKER_COPY.language.accessibilityLabel}
         description={SETTINGS_PICKER_COPY.language.description}
-        getSupportingText={getLanguageSupportingText}
+        emptyMessage={language.error ?? "No supported languages are available."}
         onClose={language.closePicker}
         onSelect={language.select}
-        options={MOCK_LANGUAGE_OPTIONS}
+        options={language.options}
         selectedOptionId={language.selectedId}
         title={SETTINGS_PICKER_COPY.language.title}
         visible={language.isPickerVisible}
-      />
-
-      <SettingsOptionPickerModal
-        accessibilityLabel={
-          SETTINGS_PICKER_COPY.audioQuality.accessibilityLabel
-        }
-        description={SETTINGS_PICKER_COPY.audioQuality.description}
-        getSupportingText={getAudioQualitySupportingText}
-        onClose={audioQuality.closePicker}
-        onSelect={audioQuality.select}
-        options={MOCK_AUDIO_QUALITY_OPTIONS}
-        selectedOptionId={audioQuality.selectedId}
-        title={SETTINGS_PICKER_COPY.audioQuality.title}
-        visible={audioQuality.isPickerVisible}
       />
     </View>
   );

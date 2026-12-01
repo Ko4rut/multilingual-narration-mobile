@@ -4,7 +4,6 @@
  * Dữ liệu bản đồ PMTiles và glyphs có vòng đời riêng, được chuẩn bị bởi
  * useOfflineResources; hook này chỉ xử lý font và hình ảnh của UI.
  */
-import { loadTabIcons } from "@/constants/tab-icons";
 import { FontFamily } from "@/constants/theme";
 import { loadAsync as loadFontsAsync } from "expo-font";
 import { useEffect, useState } from "react";
@@ -29,7 +28,6 @@ export function useStartup() {
             [FontFamily.bold]: require("@/assets/fonts/Lora-Bold.ttf"),
           }),
           loadStartupImages(),
-          loadTabIcons(),
         ]);
 
         if (active) {

@@ -12,10 +12,10 @@ interface Props {
 
 function getDisplayText(storage: DeviceStorageInfo | null, isLoading?: boolean): string {
   if (isLoading) {
-    return "Đang kiểm tra...";
+    return "Checking...";
   }
   if (!storage) {
-    return "Không đọc được dung lượng";
+    return "Storage information unavailable";
   }
   return storage.displayText;
 }
@@ -57,7 +57,7 @@ export function DeviceStorageCard({ storage, isLoading }: Props) {
             { color: theme.colors.textPrimary },
           ]}
         >
-          Bộ nhớ thiết bị
+          Device Storage
         </ThemedText>
         <ThemedText
           color="textSecondary"

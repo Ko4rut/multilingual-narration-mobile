@@ -64,10 +64,10 @@ async function download(url: string, origin: string, target: File, checksum: str
     await File.downloadFileAsync(resolved, target);
   } catch (cause) {
     console.warn("Failed offline resource:", new URL(resolved).origin + new URL(resolved).pathname, cause);
-    throw new Error("Không tải được tài nguyên từ " + new URL(resolved).hostname + ". Kiểm tra kết nối và URL phát hành rồi thử lại.");
+    throw new Error("Unable to download a resource from " + new URL(resolved).hostname + ". Check the connection and publication URL, then try again.");
   }
-  if (!target.exists || target.size <= 0 || (expectedSize !== undefined && target.size !== expectedSize)) throw new Error("Tài nguyên tải về chưa đầy đủ.");
-  if (checksum !== null && (await hashFile(target)) !== checksum.toLowerCase()) throw new Error("Tài nguyên tải về không khớp mã kiểm tra SHA-256.");
+  if (!target.exists || target.size <= 0 || (expectedSize !== undefined && target.size !== expectedSize)) throw new Error("The downloaded resource is incomplete.");
+  if (checksum !== null && (await hashFile(target)) !== checksum.toLowerCase()) throw new Error("The downloaded resource does not match its SHA-256 checksum.");
 }
 
 /** Đọc đầy đủ catalog phân trang, không chỉ trang đầu tiên. */
@@ -80,7 +80,7 @@ export async function getPublishedPackages(): Promise<{ origin: string; packages
   try {
     while (true) {
       const response = await fetch(origin + "/api/v1/offline/packages?limit=100&offset=" + offset, { signal: controller.signal });
-      if (!response.ok) throw new Error("Không tải được danh sách gói (HTTP " + response.status + ")");
+      if (!response.ok) throw new Error("Unable to load the package catalog (HTTP " + response.status + ")");
       const page = await response.json();
       if (!Array.isArray(page.items) || !Number.isSafeInteger(page.total) || page.total < 0) throw new Error("Invalid package page");
       for (const item of page.items) {

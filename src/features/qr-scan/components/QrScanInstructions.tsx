@@ -59,7 +59,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 23,
-    fontWeight: "800",
     letterSpacing: -0.3,
     lineHeight: 29,
   },

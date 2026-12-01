@@ -56,6 +56,19 @@ function mapPoi(rawPoi: unknown, apiBaseUrl: string): PublicPoi {
     throw new Error("The POI response contains invalid coordinates.");
   }
 
+  if (!Array.isArray(rawPoi.categories)) {
+    throw new Error("The POI response is missing category data.");
+  }
+  const categories: string[] = [];
+  for (const category of rawPoi.categories) {
+    if (!isRecord(category) || typeof category.category_name !== "string") {
+      throw new Error("The POI response contains invalid category data.");
+    }
+    if (!categories.includes(category.category_name)) {
+      categories.push(category.category_name);
+    }
+  }
+
   return {
     id: rawPoi.id,
     name: rawPoi.poi_name,
@@ -63,7 +76,7 @@ function mapPoi(rawPoi: unknown, apiBaseUrl: string): PublicPoi {
     imageUrl: normalizeBackendAssetUrl(rawPoi.poi_image_url, apiBaseUrl),
     latitude,
     longitude,
-    categories: ["Point of Interest"],
+    categories,
     distanceMeters: null,
     qrCode: rawPoi.poi_qr_code,
   };

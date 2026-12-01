@@ -1,10 +1,10 @@
 ﻿import { Tabs } from "expo-router";
-import { Image } from "expo-image";
+import { SymbolView } from "expo-symbols";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/use-theme";
-import { getTabIcon, type TabName } from "@/constants/tab-icons";
+import { tabIcons, type TabName } from "@/constants/tab-icons";
 
 type TabConfig = {
   name: TabName;
@@ -52,10 +52,9 @@ export default function AppTabs() {
                 styles.iconBackground,
                 { backgroundColor: focused ? theme.colors.primary : "transparent" },
               ]}>
-                <Image
-                  source={getTabIcon(tab.name, focused ? theme.colors.white : theme.colors.textSecondary)}
-                  contentFit="contain"
-                  transition={0}
+                <SymbolView
+                  name={tabIcons[tab.name]}
+                  size={28}
                   tintColor={focused ? theme.colors.white : theme.colors.textSecondary}
                   style={styles.icon}
                 />
