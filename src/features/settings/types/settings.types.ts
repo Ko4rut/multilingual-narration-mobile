@@ -6,10 +6,4 @@ export type SettingsPickerOption = {
 
 export type LanguageOption = SettingsPickerOption & {
   code: string;
-  nativeLabel: string;
-};
-
-export type AudioQualityOption = SettingsPickerOption & {
-  bitrateKbps: number;
-  description: string;
 };

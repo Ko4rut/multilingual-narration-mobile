@@ -23,6 +23,7 @@ type SettingsOptionPickerModalProps<Option extends SettingsPickerOption> = {
   selectedOptionId: string;
   title: string;
   visible: boolean;
+  emptyMessage?: string;
   getSupportingText?(option: Option): string | undefined;
   onClose(): void;
   onSelect(option: Option): void;
@@ -133,6 +134,7 @@ export function SettingsOptionPickerModal<Option extends SettingsPickerOption>({
   selectedOptionId,
   title,
   visible,
+  emptyMessage = "No options are available.",
   getSupportingText,
   onClose,
   onSelect,
@@ -256,6 +258,11 @@ export function SettingsOptionPickerModal<Option extends SettingsPickerOption>({
             extraData={selectedOptionId}
             ItemSeparatorComponent={OptionSeparator}
             keyExtractor={getOptionKey}
+            ListEmptyComponent={(
+              <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+                {emptyMessage}
+              </Text>
+            )}
             renderItem={renderOption}
             showsVerticalScrollIndicator={false}
           />
