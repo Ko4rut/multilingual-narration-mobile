@@ -44,13 +44,13 @@ export function useOfflinePackages(onStorageChanged?: () => void) {
     } catch (cause) {
       console.warn("Offline storage:", cause);
       setLocalReady(false);
-      setStorageError("Không đọc được dữ liệu đã lưu trên thiết bị.");
+      setStorageError("Unable to read data stored on this device.");
     }
     try {
       setCatalog(await getPublishedPackages());
     } catch (cause) {
       console.warn("Offline catalog:", cause);
-      setCatalogError("Không tải được danh sách gói. Kiểm tra mạng hoặc địa chỉ API trong Cài đặt.");
+      setCatalogError("Unable to load packages. Check your network connection or the API address in Settings.");
     } finally {
       refreshingRef.current = false;
       setLoading(false);
@@ -70,7 +70,7 @@ export function useOfflinePackages(onStorageChanged?: () => void) {
     } catch (cause) {
       console.warn("Offline storage:", cause);
       setLocalReady(false);
-      setStorageError("Không đọc được dữ liệu đã lưu trên thiết bị.");
+      setStorageError("Unable to read data stored on this device.");
     }
   }
 
@@ -87,13 +87,13 @@ export function useOfflinePackages(onStorageChanged?: () => void) {
       await installPackage(catalog.origin, record, function report(done, total) {
         setOperation({ id: record.id, done, total });
       });
-      setMessage("Đã tải " + record.package_name + ".");
+      setMessage("Downloaded " + record.package_name + ".");
     } catch (cause) {
       console.warn("Offline download:", cause);
       if (cause instanceof Error) {
         setMessage(cause.message);
       } else {
-        setMessage("Không tải được gói. Vui lòng thử lại.");
+        setMessage("Unable to download the package. Please try again.");
       }
     } finally {
       await reloadInstalled();
@@ -112,10 +112,10 @@ export function useOfflinePackages(onStorageChanged?: () => void) {
     setMessage("");
     try {
       await removeInstalledPackage(pkg);
-      setMessage("Đã xóa " + pkg.record.package_name + ".");
+      setMessage("Removed " + pkg.record.package_name + ".");
     } catch (cause) {
       console.warn("Offline delete:", cause);
-      setMessage("Không xóa được gói. Vui lòng thử lại.");
+      setMessage("Unable to remove the package. Please try again.");
     } finally {
       await reloadInstalled();
       busyRef.current = false;

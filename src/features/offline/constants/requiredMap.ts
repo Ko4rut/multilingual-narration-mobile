@@ -7,7 +7,7 @@
 export const REQUIRED_OFFLINE_MAP = {
   key: "hcm-metropolitan-bundled",
   version: 2,
-  name: "TP.HCM: Quận 5, 8, 10 và khu vực trung tâm",
+  name: "Ho Chi Minh City: Districts 5, 8, 10 and the central area",
   bounds: [106.55, 10.66, 106.83, 10.88] as [number, number, number, number],
   center: [106.69, 10.77] as [number, number],
   minZoom: 10,

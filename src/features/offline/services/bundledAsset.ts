@@ -68,12 +68,12 @@ async function getSourceFile(definition: BundledAssetDefinition): Promise<File> 
   await asset.downloadAsync();
 
   if (!asset.localUri || !asset.localUri.startsWith("file://")) {
-    throw new Error("Không tìm thấy tài nguyên offline trong bản build: " + definition.fileName);
+    throw new Error("Offline asset not found in the build: " + definition.fileName);
   }
 
   const source = new File(asset.localUri);
   if (!isBundledAssetValid(source, definition)) {
-    throw new Error("Tài nguyên offline sai định dạng hoặc kích thước: " + definition.fileName);
+    throw new Error("Offline asset has an invalid format or size: " + definition.fileName);
   }
 
   return source;
@@ -112,13 +112,13 @@ export async function prepareBundledAsset(
     await source.copy(stagingFile);
 
     if (!isBundledAssetValid(stagingFile, definition)) {
-      throw new Error("Sao chép tài nguyên offline chưa hoàn tất: " + definition.fileName);
+      throw new Error("Offline asset copy did not complete: " + definition.fileName);
     }
 
     await stagingFile.move(destination);
 
     if (!isBundledAssetValid(destination, definition)) {
-      throw new Error("File offline không tồn tại ở đường dẫn đích: " + definition.fileName);
+      throw new Error("Offline file is missing from its destination: " + definition.fileName);
     }
 
     return destination;

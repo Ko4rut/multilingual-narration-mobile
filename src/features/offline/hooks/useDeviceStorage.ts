@@ -63,7 +63,7 @@ export function useDeviceStorage() {
           usedBytes,
           totalBytes,
           usedPercentage,
-          displayText: usedGiB + " GiB / " + totalGiB + " GiB đã dùng",
+          displayText: usedGiB + " GiB / " + totalGiB + " GiB used",
         });
       } catch (cause) {
         if (!active) {

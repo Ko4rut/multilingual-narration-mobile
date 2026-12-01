@@ -1,12 +1,12 @@
-/** Thanh tìm kiếm và hộp chọn bộ lọc; không gọi API hoặc sửa Package. */
+/** Hộp chọn bộ lọc gói; không gọi API hoặc sửa Package. */
 import { useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { EMPTY_FILTERS, packageOptions, type FilterOption, type PackageFilters as Filters } from "../services/package-filters";
 import type { PublishedPackage } from "../types/packages";
 
-type FilterKey = Exclude<keyof Filters, "query">;
+type FilterKey = keyof Filters;
 interface FilterGroup {
   key: FilterKey;
   label: string;
@@ -32,22 +32,13 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
   const [open, setOpen] = useState<FilterKey | null>(null);
   const options = packageOptions(records);
   const groups: FilterGroup[] = [
-    { key: "region", label: "Khu vực", options: options.regions },
-    { key: "language", label: "Ngôn ngữ", options: options.languages },
-    { key: "category", label: "Danh mục", options: options.categories },
-    { key: "status", label: "Trạng thái", options: [
-      { value: "available", label: "Có thể tải" },
-      { value: "installed", label: "Đã tải" },
-      { value: "update", label: "Có bản cập nhật" },
-    ] },
-    { key: "version", label: "Phiên bản", options: options.versions },
+    { key: "region", label: "Region", options: options.regions },
+    { key: "language", label: "Language", options: options.languages },
+    { key: "category", label: "Category", options: options.categories },
   ];
 
   function closeSheet(): void {
     setOpen(null);
-  }
-  function changeQuery(query: string): void {
-    onChange({ ...value, query });
   }
   function resetFilters(): void {
     onChange({ ...EMPTY_FILTERS });
@@ -59,7 +50,7 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
 
   // Chuẩn bị danh sách nút và nhóm đang chọn trước khi render JSX.
   let selectedGroup: FilterGroup | null = null;
-  let hasActiveFilter = value.query.length > 0;
+  let hasActiveFilter = false;
   const chips: ReactNode[] = [];
   for (const group of groups) {
     if (group.key === open) {
@@ -85,7 +76,7 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
   const optionRows: ReactNode[] = [];
   if (selectedGroup !== null) {
     const group = selectedGroup;
-    const choices = [{ value: "", label: "Tất cả" }, ...group.options];
+    const choices = [{ value: "", label: "All" }, ...group.options];
     for (const option of choices) {
       const isSelected = value[group.key] === option.value;
       let backgroundColor = theme.colors.background;
@@ -107,31 +98,30 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
 
   return (
     <View style={styles.container}>
-      <TextInput accessibilityLabel="Tìm gói thuyết minh" placeholder="Tìm tên gói, khu vực..."
-        placeholderTextColor={theme.colors.textSecondary} value={value.query}
-        onChangeText={changeQuery}
-        style={[styles.input, { backgroundColor: theme.colors.card, color: theme.colors.textPrimary }]} />
       <View style={styles.chips}>
         {chips}
         {hasActiveFilter && (
           <Pressable accessibilityRole="button" onPress={resetFilters} style={styles.chip}>
-            <ThemedText color="textSecondary">Xóa lọc</ThemedText>
+            <ThemedText color="textSecondary">Clear filters</ThemedText>
           </Pressable>
         )}
       </View>
       <Modal visible={selectedGroup !== null} transparent animationType="slide" onRequestClose={closeSheet}>
         <View style={styles.overlay}>
+          <Pressable
+            accessibilityLabel="Close filter"
+            accessibilityRole="button"
+            onPress={closeSheet}
+            style={styles.backdrop}
+          />
           <View style={[styles.sheet, { backgroundColor: theme.colors.background }]}>
             <ThemedText style={theme.typography.heading}>{selectedGroup?.label}</ThemedText>
             <ScrollView style={styles.options}>
               {optionRows}
               {selectedGroup !== null && selectedGroup.options.length === 0 && (
-                <ThemedText color="textSecondary">Chưa có dữ liệu {selectedGroup.label.toLocaleLowerCase()}. Làm mới danh sách khi có mạng để nhận tên từ Backend.</ThemedText>
+                <ThemedText color="textSecondary">No {selectedGroup.label.toLocaleLowerCase()} data is available. Refresh the list while online to retrieve names from the backend.</ThemedText>
               )}
             </ScrollView>
-            <Pressable accessibilityRole="button" onPress={closeSheet} style={styles.option}>
-              <ThemedText>Đóng</ThemedText>
-            </Pressable>
           </View>
         </View>
       </Modal>
@@ -141,10 +131,17 @@ export function PackageFilterControls({ records, value, onChange }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: 10 },
-  input: { borderRadius: 10, paddingHorizontal: 14, minHeight: 44 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
-  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.35)" },
+  overlay: { flex: 1, justifyContent: "flex-end" },
+  backdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(0,0,0,0.35)",
+  },
   sheet: { padding: 20, paddingBottom: 36, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 12 },
   options: { maxHeight: 340 },
   option: { padding: 14, borderRadius: 8 },

@@ -1,43 +1,29 @@
 /** Lọc danh sách hiển thị, không thay đổi thành phần hoặc phiên bản của Package. */
 import type { InstalledPackage, PublishedPackage } from "../types/packages";
 
-export type DownloadStatus = "available" | "installed" | "update";
 export interface PackageFilters {
-  query: string;
   region: string;
   language: string;
   category: string;
-  status: string;
-  version: string;
 }
 export interface FilterOption {
   value: string;
   label: string;
 }
 export const EMPTY_FILTERS: PackageFilters = {
-  query: "",
   region: "",
   language: "",
   category: "",
-  status: "",
-  version: "",
 };
 
 /** Category khớp khi ít nhất một POI trong gói thuộc danh mục đã chọn. */
-export function matchesPackage(record: PublishedPackage, status: DownloadStatus, filters: PackageFilters): boolean {
+export function matchesPackage(record: PublishedPackage, filters: PackageFilters): boolean {
   if (filters.region && record.region_id !== filters.region) {
     return false;
   }
   if (filters.language && record.language_id !== filters.language) {
     return false;
   }
-  if (filters.status && status !== filters.status) {
-    return false;
-  }
-  if (filters.version && String(record.package_version) !== filters.version) {
-    return false;
-  }
-
   const categories = record.included_categories ?? [];
   if (filters.category) {
     let matched = false;
@@ -52,20 +38,7 @@ export function matchesPackage(record: PublishedPackage, status: DownloadStatus,
     }
   }
 
-  const query = filters.query.trim().toLocaleLowerCase();
-  if (query.length === 0) {
-    return true;
-  }
-  const searchFields = [record.package_name, record.package_key, record.region_name, record.language_name];
-  for (const category of categories) {
-    searchFields.push(category.name);
-  }
-  for (const field of searchFields) {
-    if (field && field.toLocaleLowerCase().includes(query)) {
-      return true;
-    }
-  }
-  return false;
+  return true;
 }
 
 function sortedOptions(values: Map<string, string>): FilterOption[] {
@@ -99,12 +72,11 @@ function addNamedOption(values: Map<string, string>, id: string, name: string | 
   }
 }
 
-/** Sinh lựa chọn từ dữ liệu thật; Map/Set loại bỏ các ID và phiên bản trùng nhau. */
+/** Sinh lựa chọn từ dữ liệu thật; Map loại bỏ các ID trùng nhau. */
 export function packageOptions(records: PublishedPackage[]) {
   const regions = new Map<string, string>();
   const languages = new Map<string, string>();
   const categories = new Map<string, string>();
-  const versions = new Set<number>();
 
   for (const record of records) {
     addNamedOption(regions, record.region_id, record.region_name);
@@ -113,21 +85,11 @@ export function packageOptions(records: PublishedPackage[]) {
     for (const category of record.included_categories ?? []) {
       addNamedOption(categories, category.id, category.name);
     }
-    versions.add(record.package_version);
-  }
-
-  const versionOptions: FilterOption[] = [];
-  const sortedVersions = Array.from(versions).sort(function newest(first, second) {
-    return second - first;
-  });
-  for (const version of sortedVersions) {
-    versionOptions.push({ value: String(version), label: "v" + version });
   }
   return {
     regions: sortedOptions(regions),
     languages: sortedOptions(languages),
     categories: sortedOptions(categories),
-    versions: versionOptions,
   };
 }
 
@@ -172,7 +134,6 @@ export function buildPackageView(
     totalBytes += pkg.installedBytes;
     let metadata = pkg.record;
     let update: PublishedPackage | null = null;
-    let status: DownloadStatus = "installed";
 
     // Chỉ đối chiếu với cùng Backend; không trộn dữ liệu giữa hai máy chủ.
     if (catalog !== null && pkg.origin === catalog.origin) {
@@ -181,7 +142,6 @@ export function buildPackageView(
       if (remote !== undefined) {
         if (needsUpdate(pkg.record, remote)) {
           update = remote;
-          status = "update";
         } else if (remote.package_version === pkg.record.package_version &&
                    remote.package_checksum_sha256 === pkg.record.package_checksum_sha256) {
           // Không gán Category của phiên bản mới cho dữ liệu cũ đã tải.
@@ -196,7 +156,7 @@ export function buildPackageView(
     }
 
     records.push(metadata);
-    if (matchesPackage(metadata, status, filters)) {
+    if (matchesPackage(metadata, filters)) {
       installedRows.push({ installed: pkg, update });
     }
   }
@@ -207,7 +167,7 @@ export function buildPackageView(
         continue;
       }
       availableCount += 1;
-      if (matchesPackage(record, "available", filters)) {
+      if (matchesPackage(record, filters)) {
         availableRows.push(record);
       }
     }
