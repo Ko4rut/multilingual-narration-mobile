@@ -15,6 +15,12 @@ import { useDemoApiSettings } from "../hooks/useDemoApiSettings";
 export function DemoApiSettings() {
   const theme = useTheme();
   const apiSettings = useDemoApiSettings();
+  let opacity = 1;
+  let buttonContent = <Text style={[theme.typography.label, { color: theme.colors.white }]}>Save API address</Text>;
+  if (apiSettings.isSaving) {
+    opacity = 0.6;
+    buttonContent = <ActivityIndicator color={theme.colors.white} />;
+  }
 
   return (
     <View
@@ -38,7 +44,7 @@ export function DemoApiSettings() {
           { color: theme.colors.textSecondary },
         ]}
       >
-        Enter the laptop LAN address, for example 192.168.1.20:8000.
+        Enter the laptop LAN address, for example 192.168.1.20:8000. For the standard Android Emulator on the same computer, use 10.0.2.2:8000.
       </Text>
       <TextInput
         accessibilityLabel="Laptop API address"
@@ -70,19 +76,13 @@ export function DemoApiSettings() {
           {
             backgroundColor: theme.colors.primary,
             borderRadius: theme.radius.sm,
-            opacity: apiSettings.isSaving ? 0.6 : 1,
+            opacity,
           },
         ]}
       >
-        {apiSettings.isSaving ? (
-          <ActivityIndicator color={theme.colors.white} />
-        ) : (
-          <Text style={[theme.typography.label, { color: theme.colors.white }]}> 
-            Save API address
-          </Text>
-        )}
+        {buttonContent}
       </Pressable>
-      {apiSettings.message !== null ? (
+      {apiSettings.message !== null && (
         <Text
           style={[
             theme.typography.caption,
@@ -91,7 +91,7 @@ export function DemoApiSettings() {
         >
           {apiSettings.message}
         </Text>
-      ) : null}
+      )}
     </View>
   );
 }

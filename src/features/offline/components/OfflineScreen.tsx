@@ -1,11 +1,7 @@
-/**
- * Báo cáo dữ liệu bản đồ đã cài trên thiết bị.
- * Thông tin đọc từ các file thật, không hiển thị trạng thái giả.
- */
+/** Offline packages first; bundled map diagnostics remain available on demand. */
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useTheme } from "@/hooks/use-theme";
@@ -14,105 +10,71 @@ import { getBundledGlyphsStatus, type BundledGlyphsStatus } from "../services/bu
 import { getBundledMapStatus, type BundledMapStatus } from "../services/bundledMap";
 import { useDeviceStorage } from "../hooks/useDeviceStorage";
 import { DeviceStorageCard } from "./DeviceStorageCard";
+import { OfflinePackagesPanel } from "./OfflinePackagesPanel";
 
 interface InstalledMapState {
   map: BundledMapStatus;
   glyphs: BundledGlyphsStatus;
 }
 
-function formatFileSize(bytes: number): string {
-  const mebibytes = bytes / (1024 * 1024);
-  return mebibytes.toFixed(2) + " MiB";
-}
-
 export default function OfflineScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const deviceStorage = useDeviceStorage();
-  const [installedState, setInstalledState] = useState<InstalledMapState | null>(null);
-
-  useEffect(function inspectOfflineFiles() {
-    const map = getBundledMapStatus();
-    const glyphs = getBundledGlyphsStatus();
-    setInstalledState({ map, glyphs });
+  const [installed, setInstalled] = useState<InstalledMapState | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(function inspectFiles() {
+    setInstalled({ map: getBundledMapStatus(), glyphs: getBundledGlyphsStatus() });
   }, []);
 
-  let availabilityText = "Đang kiểm tra...";
-  let mapSizeText = "";
-  let fontStatusText = "";
-  let versionText = "";
-
-  if (installedState !== null) {
-    if (installedState.map.available && installedState.glyphs.complete) {
-      availabilityText = "Sẵn sàng sử dụng offline";
-    } else {
-      availabilityText = "Thiếu hoặc hỏng dữ liệu offline";
-    }
-
-    mapSizeText = formatFileSize(installedState.map.installedBytes);
-    fontStatusText =
-      installedState.glyphs.installedCount +
-      "/" +
-      installedState.glyphs.totalCount +
-      " file glyph sẵn sàng";
-    versionText = installedState.map.version;
+  let status = "Đang kiểm tra bản đồ...";
+  if (installed !== null) {
+    status = "Thiếu hoặc hỏng dữ liệu bản đồ";
+    if (installed.map.available && installed.glyphs.complete) status = "Sẵn sàng sử dụng offline";
   }
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: insets.top + theme.spacing.lg,
-          paddingBottom: insets.bottom + theme.spacing.xl,
-          paddingHorizontal: theme.spacing.lg,
-        }}
-      >
-        <ThemedText style={theme.typography.title}>Bản đồ ngoại tuyến</ThemedText>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{
+        paddingTop: insets.top + theme.spacing.lg,
+        paddingBottom: insets.bottom + theme.spacing.xl,
+        paddingHorizontal: theme.spacing.lg,
+      }}>
+        <ThemedText style={theme.typography.title}>Ngoại tuyến</ThemedText>
         <ThemedText color="textSecondary" style={styles.description}>
-          Bản đồ và font đã được đóng gói trong bản cài đặt Android.
-          Việc chuẩn bị file cục bộ không cần tải tile từ Internet.
+          Quản lý gói thuyết minh và dữ liệu đã lưu trên thiết bị.
         </ThemedText>
-        <DeviceStorageCard
-          storage={deviceStorage.storage}
-          isLoading={deviceStorage.isLoading}
-        />
-        <View
-          style={[
-            styles.mapCard,
-            {
-              backgroundColor: theme.colors.card,
-              borderRadius: theme.radius.lg,
-              padding: theme.spacing.lg,
-            },
-          ]}
-        >
-          <ThemedText style={theme.typography.heading}>{REQUIRED_OFFLINE_MAP.name}</ThemedText>
-          <ThemedText color="textSecondary">Trạng thái: {availabilityText}</ThemedText>
-          <ThemedText color="textSecondary">
-            Phạm vi zoom: {REQUIRED_OFFLINE_MAP.minZoom}–{REQUIRED_OFFLINE_MAP.maxZoom}
-          </ThemedText>
-          {installedState !== null && (
-            <>
-              <ThemedText color="textSecondary">Dung lượng PMTiles: {mapSizeText}</ThemedText>
-              <ThemedText color="textSecondary">Font: {fontStatusText}</ThemedText>
-              <ThemedText color="textSecondary">Phiên bản dữ liệu: {versionText}</ThemedText>
-            </>
+        <DeviceStorageCard storage={deviceStorage.storage} isLoading={deviceStorage.isLoading} />
+        <OfflinePackagesPanel onStorageChanged={deviceStorage.refresh} />
+        <View style={[styles.mapCard, { backgroundColor: theme.colors.card, borderRadius: theme.radius.lg }]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={function toggle() { setExpanded(!expanded); }}>
+            <View style={styles.mapHeader}>
+              <ThemedText style={theme.typography.sectionTitle}>Bản đồ nền TP.HCM</ThemedText>
+              <ThemedText color="textSecondary">{expanded && "Thu gọn"}{!expanded && "Chi tiết"}</ThemedText>
+            </View>
+            <ThemedText color="textSecondary">{status}</ThemedText>
+          </Pressable>
+          {expanded && (
+            <View style={styles.details}>
+              <ThemedText color="textSecondary">{REQUIRED_OFFLINE_MAP.name}</ThemedText>
+              <ThemedText color="textSecondary">Zoom: {REQUIRED_OFFLINE_MAP.minZoom}–{REQUIRED_OFFLINE_MAP.maxZoom}</ThemedText>
+              {installed !== null && <>
+                <ThemedText color="textSecondary">PMTiles: {(installed.map.installedBytes / 1048576).toFixed(2)} MiB</ThemedText>
+                <ThemedText color="textSecondary">Font: {installed.glyphs.installedCount}/{installed.glyphs.totalCount}</ThemedText>
+                <ThemedText color="textSecondary">Phiên bản: {installed.map.version}</ThemedText>
+              </>}
+              <ThemedText color="textSecondary">© OpenStreetMap contributors · Protomaps.</ThemedText>
+            </View>
           )}
-          <ThemedText color="textSecondary">© OpenStreetMap contributors · Protomaps.</ThemedText>
         </View>
-        <ThemedText color="textSecondary" style={styles.footer}>
-          Bản đồ nền và tên đường có thể sử dụng offline.
-          Nội dung POI, ảnh và audio thuyết minh chưa được tích hợp offline đầy đủ.
-        </ThemedText>
       </ScrollView>
     </ThemedView>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  description: { marginTop: 12, marginBottom: 12 },
-  mapCard: { marginTop: 20, gap: 10 },
-  footer: { marginTop: 20 },
+  description: { marginTop: 8 },
+  mapCard: { marginTop: 24, padding: 16 },
+  mapHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 },
+  details: { marginTop: 12, gap: 6 },
 });

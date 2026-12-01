@@ -12,10 +12,10 @@ interface Props {
 
 function getDisplayText(storage: DeviceStorageInfo | null, isLoading?: boolean): string {
   if (isLoading) {
-    return "Checking storage...";
+    return "Đang kiểm tra...";
   }
   if (!storage) {
-    return "Storage info unavailable";
+    return "Không đọc được dung lượng";
   }
   return storage.displayText;
 }
@@ -57,7 +57,7 @@ export function DeviceStorageCard({ storage, isLoading }: Props) {
             { color: theme.colors.textPrimary },
           ]}
         >
-          Device Storage
+          Bộ nhớ thiết bị
         </ThemedText>
         <ThemedText
           color="textSecondary"
@@ -67,7 +67,7 @@ export function DeviceStorageCard({ storage, isLoading }: Props) {
         </ThemedText>
       </View>
 
-      <View style={[styles.progressTrack, { backgroundColor: theme.colors.cardHover }]}>
+      {storage !== null && !isLoading && <View style={[styles.progressTrack, { backgroundColor: theme.colors.cardHover }]}>
         <View
           style={[
             styles.progressBar,
@@ -77,7 +77,7 @@ export function DeviceStorageCard({ storage, isLoading }: Props) {
             },
           ]}
         />
-      </View>
+      </View>}
     </View>
   );
 }

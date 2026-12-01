@@ -30,10 +30,11 @@ export default function MapController() {
     canFocus = isWithinRequiredMap(latitude, longitude);
   }
 
-  const currentLocation =
-    latitude === undefined || longitude === undefined
-      ? null
-      : { latitude, longitude };
+  // Chỉ truyền tọa độ cho danh sách POI khi GPS đã có đủ hai giá trị.
+  let currentLocation: { latitude: number; longitude: number } | null = null;
+  if (latitude !== undefined && longitude !== undefined) {
+    currentLocation = { latitude, longitude };
+  }
   const { pois, errorMessage, isLoading } = usePublicPois(currentLocation);
 
   function focusOnCurrentPosition(): void {

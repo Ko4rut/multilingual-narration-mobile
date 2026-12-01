@@ -1,5 +1,6 @@
 /** Tải danh sách POI public và tính khoảng cách từ vị trí thiết bị. */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useFocusEffect } from "expo-router";
 
 import {
   getPublicPoi,
@@ -43,25 +44,29 @@ export function usePublicPois(currentLocation: Coordinate) {
   const [requestVersion, setRequestVersion] = useState(0);
 
   const reload = useCallback(function reload(): void {
-    setRequestVersion((version) => version + 1);
+    setRequestVersion(function next(version) {
+      return version + 1;
+    });
   }, []);
 
-  useEffect(function loadPois() {
+  useFocusEffect(useCallback(function loadPois() {
     const controller = new AbortController();
     setIsLoading(true);
     setErrorMessage(null);
 
     void getPublicPois(controller.signal)
       .then(function applyPois(page) {
-        setPois(page.items);
+        if (!controller.signal.aborted) setPois(page.items);
       })
       .catch(function handlePoiError(cause: unknown) {
         if (controller.signal.aborted) {
           return;
         }
-        setErrorMessage(
-          cause instanceof Error ? cause.message : "Unable to load points of interest.",
-        );
+        if (cause instanceof Error) {
+          setErrorMessage(cause.message);
+        } else {
+          setErrorMessage("Unable to load points of interest.");
+        }
       })
       .finally(function finishLoading() {
         if (!controller.signal.aborted) {
@@ -72,16 +77,16 @@ export function usePublicPois(currentLocation: Coordinate) {
     return function cancelPoiRequest() {
       controller.abort();
     };
-  }, [requestVersion]);
+  }, [requestVersion]));
 
-  const poisWithDistance = useMemo(
-    () =>
-      pois.map((poi) => ({
-        ...poi,
-        distanceMeters: calculateDistanceMeters(currentLocation, poi),
-      })),
-    [currentLocation, pois],
-  );
+  // Tính khoảng cách từ GPS hiện tại, không gọi lại API khi tọa độ thay đổi.
+  const poisWithDistance = useMemo(function calculateDistances() {
+    const result: PublicPoi[] = [];
+    for (const poi of pois) {
+      result.push({ ...poi, distanceMeters: calculateDistanceMeters(currentLocation, poi) });
+    }
+    return result;
+  }, [currentLocation, pois]);
 
   return { pois: poisWithDistance, errorMessage, isLoading, reload };
 }
@@ -99,12 +104,14 @@ export function usePublicPoi(poiId: string) {
     setIsLoading(true);
 
     void getPublicPoi(poiId, controller.signal)
-      .then(setPoi)
+      .then(function applyPoi(value) { if (!controller.signal.aborted) setPoi(value); })
       .catch(function handlePoiError(cause: unknown) {
         if (!controller.signal.aborted) {
-          setErrorMessage(
-            cause instanceof Error ? cause.message : "Unable to load this place.",
-          );
+          if (cause instanceof Error) {
+            setErrorMessage(cause.message);
+          } else {
+            setErrorMessage("Unable to load this place.");
+          }
         }
       })
       .finally(function finishLoading() {
@@ -134,14 +141,14 @@ export function usePublicPoiNarration(poiId: string, languageCode: string) {
     setIsLoading(true);
 
     void getPublicPoiNarration(poiId, languageCode, controller.signal)
-      .then(setNarration)
+      .then(function applyNarration(value) { if (!controller.signal.aborted) setNarration(value); })
       .catch(function handleNarrationError(cause: unknown) {
         if (!controller.signal.aborted) {
-          setErrorMessage(
-            cause instanceof Error
-              ? cause.message
-              : "Unable to load the published narration.",
-          );
+          if (cause instanceof Error) {
+            setErrorMessage(cause.message);
+          } else {
+            setErrorMessage("Unable to load the published narration.");
+          }
         }
       })
       .finally(function finishLoading() {
