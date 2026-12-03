@@ -25,9 +25,9 @@ export function UserLocationMarker({
         id="user-location-marker"
         type="circle"
         paint={{
-          "circle-radius": 10,
+          "circle-radius": 4,
           "circle-color": "#2563eb",
-          "circle-stroke-width": 3,
+          "circle-stroke-width": 1,
           "circle-stroke-color": "white",
         }}
       />

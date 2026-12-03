@@ -1,1 +1,1 @@
-export { default } from "@/features/map/components/MapController";
+export { default } from "@/features/map/components/MapScreen";

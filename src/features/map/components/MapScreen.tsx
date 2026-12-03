@@ -19,7 +19,7 @@ import { MapLibreMap } from "./MapLibreMap";
  * Điều phối dữ liệu của màn hình Map: GPS, public POI, camera và bottom sheet.
  * Đây là nơi ghép các hook/service; component bản đồ con chỉ chịu trách nhiệm render.
  */
-export default function MapController() {
+export default function MapScreen() {
   const theme = useTheme();
   const { location, permission } = useUserLocation();
   const { cameraRef, focusLocation } = useMapCamera();
