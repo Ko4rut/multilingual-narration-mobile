@@ -13,6 +13,7 @@ import { Button, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ThemedText } from "@/components/themed-text";
+import { useAutomaticNarrationTrigger } from "@/features/explore/hooks/useAutomaticNarrationTrigger";
 import { useTheme } from "@/hooks/use-theme";
 import { BundledMapUriContext } from "@/features/offline/context/BundledMapContext";
 import { LanguagePreferenceProvider, useLanguagePreference } from "@/features/settings/context/LanguagePreferenceContext";
@@ -30,6 +31,7 @@ function ReadyNavigation({
   backgroundColor: string;
 }) {
   const { isReady } = useLanguagePreference();
+  useAutomaticNarrationTrigger(isReady);
 
   // Do not mount QR Scanner or Settings until the saved language has been restored.
   if (!isReady) {

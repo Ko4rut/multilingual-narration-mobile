@@ -1,5 +1,5 @@
 /**
- * Quản lý phát audio thuyết minh dùng chung cho QR và Explore.
+ * Quản lý phát audio thuyết minh của Explore và luồng QR tái sử dụng.
  *
  * Mỗi lần mở kết quả QR sẽ có một player riêng. useAudioPlayer tự giải phóng
  * player khi component unmount, tránh phát chồng sau khi chọn "Quét mã khác".
@@ -136,7 +136,9 @@ export function useAudioPlayback(
         (status.duration > 0 && status.currentTime >= status.duration)
       ) {
         await player.seekTo(0);
-        setPlaybackSequence((previous) => previous + 1);
+        setPlaybackSequence(function incrementSequence(previous) {
+          return previous + 1;
+        });
       }
 
       player.play();
@@ -158,7 +160,9 @@ export function useAudioPlayback(
       }
 
       await player.seekTo(0);
-      setPlaybackSequence((previous) => previous + 1);
+      setPlaybackSequence(function incrementSequence(previous) {
+        return previous + 1;
+      });
       player.play();
     } catch (cause) {
       if (cause instanceof Error) {

@@ -6,8 +6,8 @@
 - `components/QrScanViewfinder.tsx`: CameraView; giữ nguyên logic scanner/animation.
 - `hooks/useQrScan.ts`: xin quyền camera, khóa quét lặp và mở khóa khi quét lại.
 - `hooks/useQrResolution.ts`: gọi service, quản lý request/AbortController và React state.
-- `../audio/hooks/useAudioPlayback.ts`: hook phát audio dùng chung cho QR và Explore.
-- `../audio/components/NarrationAudioPlayer.tsx`: UI player MP3 dùng chung, gồm loading/error, pause/resume/replay và thời gian.
+- `../explore/hooks/useAudioPlayback.ts`: hook phát audio thuộc Explore và được QR tái sử dụng.
+- `../explore/components/NarrationAudioPlayer.tsx`: UI player MP3 của Explore, gồm loading/error, pause/resume/replay và thời gian.
 - `components/QrAudioPlayer.tsx`: wrapper bổ sung listening analytics riêng cho lượt quét QR.
 - `services/qr-scan.api.ts`: gửi request HTTP, kiểm tra JSON, chuẩn hóa audio URL.
 - `types/qr-scan.types.ts`: request/response từ backend và type cho UI.
