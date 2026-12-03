@@ -5,16 +5,20 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
+import { useUserLocation } from "@/hooks/use-user-location";
 import { usePublicPois } from "@/hooks/use-public-pois";
 import { isWithinRequiredMap } from "@/features/offline/constants/requiredMap";
 
-import { BOTTOM_SHEET_COLLAPSED_HEIGHT } from "../constants/bottomSheet";
+import { BOTTOM_SHEET_COLLAPSED_HEIGHT } from "../constants/map-bottom-sheet";
 import { useMapCamera } from "../hooks/useMapCamera";
-import { useUserLocation } from "../hooks/useUserLocation";
-import BottomSheet from "./BottomSheet";
+import MapPoiBottomSheet from "./MapPoiBottomSheet";
 import { FocusLocationButton } from "./FocusLocationButton";
 import { MapLibreMap } from "./MapLibreMap";
 
+/**
+ * Điều phối dữ liệu của màn hình Map: GPS, public POI, camera và bottom sheet.
+ * Đây là nơi ghép các hook/service; component bản đồ con chỉ chịu trách nhiệm render.
+ */
 export default function MapController() {
   const theme = useTheme();
   const { location, permission } = useUserLocation();
@@ -37,6 +41,7 @@ export default function MapController() {
   }
   const { pois, errorMessage, isLoading } = usePublicPois(currentLocation);
 
+  /** Đưa camera về vị trí người dùng khi tọa độ nằm trong phạm vi PMTiles đã đóng gói. */
   function focusOnCurrentPosition(): void {
     if (!canFocus || latitude === undefined || longitude === undefined) {
       return;
@@ -51,6 +56,7 @@ export default function MapController() {
         latitude={latitude}
         longitude={longitude}
         cameraRef={cameraRef}
+        pois={pois}
       />
 
       {permission === LocationPermissionDenied && (
@@ -81,7 +87,7 @@ export default function MapController() {
         </View>
       )}
 
-      <BottomSheet
+      <MapPoiBottomSheet
         errorMessage={errorMessage}
         isLoading={isLoading}
         pois={pois}

@@ -5,7 +5,8 @@
  * coalescing hoàn toàn hợp lệ, còn ConditionalExpression (a ? b : c) bị cấm.
  * Arrow functions chỉ được cảnh báo vì yêu cầu là "hạn chế", không cấm tuyệt đối.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import ts from "typescript";
 
 const paths = [
@@ -31,12 +32,26 @@ const paths = [
   "src/services/public-pois.api.ts",
   "src/services/backend-asset-url.ts",
   "src/hooks/use-public-pois.ts",
-  "src/features/explore/components/ExploreScreen.tsx",
   "src/features/settings/components/DemoApiSettings.tsx",
-  "src/features/map/components/MapLibreMap.tsx",
-  "src/features/map/components/MapController.tsx",
-  "src/features/map/hooks/useUserLocation.ts",
+  "src/hooks/use-user-location.ts",
 ];
+
+/** Thu thập file TypeScript trong feature để convention áp dụng cho cả file mới. */
+function collectTypeScriptFiles(directory) {
+  const result = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      result.push(...collectTypeScriptFiles(path));
+    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+      result.push(path);
+    }
+  }
+  return result;
+}
+
+paths.push(...collectTypeScriptFiles("src/features/explore"));
+paths.push(...collectTypeScriptFiles("src/features/map"));
 
 let errorCount = 0;
 let arrowCount = 0;

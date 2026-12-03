@@ -3,7 +3,7 @@
  * Component tự tải và phát URL sau khi narration được resolve thành công.
  */
 import { SymbolView } from "expo-symbols";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
@@ -101,20 +101,42 @@ export function NarrationAudioPlayer({
     }
   }
 
-  const controlLabel = status.playing
-    ? "Tạm dừng"
-    : hasFinished
-      ? "Phát lại"
-      : "Phát";
-  const controlIcon: SymbolName = status.playing
-    ? { ios: "pause.fill", android: "pause", web: "pause" }
-    : hasFinished
-      ? {
-          ios: "arrow.counterclockwise",
-          android: "replay",
-          web: "replay",
-        }
-      : { ios: "play.fill", android: "play_arrow", web: "play_arrow" };
+  let controlLabel = "Phát";
+  let controlIcon: SymbolName = {
+    ios: "play.fill",
+    android: "play_arrow",
+    web: "play_arrow",
+  };
+  if (status.playing) {
+    controlLabel = "Tạm dừng";
+    controlIcon = { ios: "pause.fill", android: "pause", web: "pause" };
+  } else if (hasFinished) {
+    controlLabel = "Phát lại";
+    controlIcon = {
+      ios: "arrow.counterclockwise",
+      android: "replay",
+      web: "replay",
+    };
+  }
+
+  let loadingIndicator: ReactNode = null;
+  if (status.isBuffering || !status.isLoaded) {
+    loadingIndicator = <ActivityIndicator color={theme.colors.primary} />;
+  }
+
+  let controlOpacity = 0.5;
+  if (status.isLoaded) {
+    controlOpacity = 1;
+  }
+
+  let errorContent: ReactNode = null;
+  if (visibleError !== null) {
+    errorContent = (
+      <ThemedText style={[styles.errorText, { color: theme.colors.error }]}>
+        {visibleError}
+      </ThemedText>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.surface }]}>
@@ -125,9 +147,7 @@ export function NarrationAudioPlayer({
           </ThemedText>
 
           <View style={styles.playbackStatus}>
-            {status.isBuffering || !status.isLoaded ? (
-              <ActivityIndicator color={theme.colors.primary} />
-            ) : null}
+            {loadingIndicator}
 
             <ThemedText color="textSecondary" style={styles.playbackLabel}>
               {playbackText}
@@ -149,7 +169,7 @@ export function NarrationAudioPlayer({
             styles.controlButton,
             {
               backgroundColor: theme.colors.primary,
-              opacity: status.isLoaded ? 1 : 0.5,
+              opacity: controlOpacity,
             },
           ]}
         >
@@ -161,11 +181,7 @@ export function NarrationAudioPlayer({
         </Pressable>
       </View>
 
-      {visibleError !== null ? (
-        <ThemedText style={[styles.errorText, { color: theme.colors.error }]}>
-          {visibleError}
-        </ThemedText>
-      ) : null}
+      {errorContent}
 
     </View>
   );

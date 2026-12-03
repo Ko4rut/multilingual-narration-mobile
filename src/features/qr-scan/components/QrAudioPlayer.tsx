@@ -1,7 +1,7 @@
 /** Gắn analytics QR vào player audio dùng chung. */
 import { useCallback } from "react";
 
-import { NarrationAudioPlayer } from "@/features/audio/components/NarrationAudioPlayer";
+import { NarrationAudioPlayer } from "@/features/explore/components/NarrationAudioPlayer";
 
 import { recordQrListeningStart } from "../services/qr-listening.api";
 

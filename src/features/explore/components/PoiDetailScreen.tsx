@@ -1,17 +1,10 @@
 /** Màn hình chi tiết POI, nhận điều hướng từ route và render dữ liệu feature. */
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { ReactNode } from "react";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { NarrationAudioPlayer } from "@/features/audio/components/NarrationAudioPlayer";
+import { NarrationAudioPlayer } from "./NarrationAudioPlayer";
 import { QrAudioPlayer } from "@/features/qr-scan/components/QrAudioPlayer";
 import { useLanguagePreference } from "@/features/settings/context/LanguagePreferenceContext";
 import { useTheme } from "@/hooks/use-theme";
@@ -76,6 +69,108 @@ export default function PoiDetailScreen({
     );
   }
 
+  let distanceBadge: ReactNode = null;
+  if (poi.distanceMeters !== null) {
+    distanceBadge = (
+      <View
+        style={[
+          styles.distanceBadge,
+          { backgroundColor: theme.colors.surface },
+        ]}
+      >
+        <Image
+          source={EXPLORE_IMAGES.mapPin}
+          style={[
+            styles.locationIcon,
+            { tintColor: theme.colors.primaryDark },
+          ]}
+        />
+        <Text
+          style={[
+            theme.typography.label,
+            { color: theme.colors.primaryDark },
+          ]}
+        >
+          {formatDistance(poi.distanceMeters)}
+        </Text>
+      </View>
+    );
+  }
+
+  let narrationContent: ReactNode;
+  if (isNarrationLoading) {
+    narrationContent = (
+      <View style={styles.audioFeedback}>
+        <ActivityIndicator color={theme.colors.primary} size="large" />
+        <ThemedText color="textSecondary">
+          Loading published narration...
+        </ThemedText>
+      </View>
+    );
+  } else if (narration === null) {
+    let message = "No published narration is available.";
+    if (narrationError !== null) {
+      message = narrationError;
+    }
+    narrationContent = (
+      <View
+        style={[
+          styles.audioFeedback,
+          { backgroundColor: theme.colors.surface },
+        ]}
+      >
+        <ThemedText color="textSecondary">{message}</ThemedText>
+      </View>
+    );
+  } else {
+    let fallbackNotice: ReactNode = null;
+    if (narration.isFallback) {
+      fallbackNotice = (
+        <ThemedText color="textSecondary" style={styles.fallbackNotice}>
+          The {narration.requestedLanguageCode} narration is unavailable.
+          Playing {narration.languageCode} instead.
+        </ThemedText>
+      );
+    }
+
+    let player: ReactNode = (
+      <NarrationAudioPlayer
+        key={narration.contentId}
+        audioUrl={narration.audioUrl}
+        durationSeconds={narration.durationSeconds}
+      />
+    );
+    if (sourceQrCode !== undefined) {
+      player = (
+        <QrAudioPlayer
+          key={narration.contentId}
+          qrCode={sourceQrCode}
+          contentId={narration.contentId}
+          audioUrl={narration.audioUrl}
+          durationSeconds={narration.durationSeconds}
+        />
+      );
+    }
+
+    narrationContent = (
+      <>
+        <ThemedText
+          color="textPrimary"
+          style={[theme.typography.sectionTitle, styles.narrationTitle]}
+        >
+          {narration.title}
+        </ThemedText>
+        {fallbackNotice}
+        {player}
+      </>
+    );
+  }
+
+  let narrationScript = poi.description;
+  if (narration !== null) {
+    narrationScript = narration.script;
+  }
+
   return (
     <ThemedView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -103,79 +198,10 @@ export default function PoiDetailScreen({
               </ThemedText>
             </View>
 
-            {poi.distanceMeters !== null ? <View
-              style={[
-                styles.distanceBadge,
-                { backgroundColor: theme.colors.surface },
-              ]}
-            >
-              <Image
-                source={EXPLORE_IMAGES.mapPin}
-                style={[
-                  styles.locationIcon,
-                  { tintColor: theme.colors.primaryDark },
-                ]}
-              />
-              <Text
-                style={[
-                  theme.typography.label,
-                  { color: theme.colors.primaryDark },
-                ]}
-              >
-                {formatDistance(poi.distanceMeters)}
-              </Text>
-            </View> : null}
+            {distanceBadge}
           </View>
 
-          {isNarrationLoading ? (
-            <View style={styles.audioFeedback}>
-              <ActivityIndicator color={theme.colors.primary} size="large" />
-              <ThemedText color="textSecondary">
-                Loading published narration...
-              </ThemedText>
-            </View>
-          ) : narration === null ? (
-            <View
-              style={[
-                styles.audioFeedback,
-                { backgroundColor: theme.colors.surface },
-              ]}
-            >
-              <ThemedText color="textSecondary">
-                {narrationError ?? "No published narration is available."}
-              </ThemedText>
-            </View>
-          ) : (
-            <>
-              <ThemedText
-                color="textPrimary"
-                style={[theme.typography.sectionTitle, styles.narrationTitle]}
-              >
-                {narration.title}
-              </ThemedText>
-              {narration.isFallback ? (
-                <ThemedText color="textSecondary" style={styles.fallbackNotice}>
-                  The {narration.requestedLanguageCode} narration is unavailable.
-                  Playing {narration.languageCode} instead.
-                </ThemedText>
-              ) : null}
-              {sourceQrCode === undefined ? (
-                <NarrationAudioPlayer
-                  key={narration.contentId}
-                  audioUrl={narration.audioUrl}
-                  durationSeconds={narration.durationSeconds}
-                />
-              ) : (
-                <QrAudioPlayer
-                  key={narration.contentId}
-                  qrCode={sourceQrCode}
-                  contentId={narration.contentId}
-                  audioUrl={narration.audioUrl}
-                  durationSeconds={narration.durationSeconds}
-                />
-              )}
-            </>
-          )}
+          {narrationContent}
 
           <View style={styles.scriptSection}>
             <ThemedText
@@ -188,7 +214,7 @@ export default function PoiDetailScreen({
               color="textSecondary"
               style={[theme.typography.body, styles.scriptParagraph]}
             >
-              {narration?.script ?? poi.description}
+              {narrationScript}
             </ThemedText>
           </View>
         </View>

@@ -18,9 +18,13 @@ import {
   BOTTOM_SHEET_EXPANDED_HEIGHT_RATIO,
   BOTTOM_SHEET_SPRING_CONFIG,
   BOTTOM_SHEET_VELOCITY_THRESHOLD,
-} from "../constants/bottomSheet";
+} from "../constants/map-bottom-sheet";
 
-export function useBottomSheet(screenHeight: number) {
+/**
+ * Quản lý vị trí, pan gesture và animation đóng/mở của map bottom sheet.
+ * Trả về style động, gesture, chiều cao sheet và hàm chuyển trạng thái.
+ */
+export function useMapBottomSheet(screenHeight: number) {
   const sheetHeight = Math.round(
     screenHeight * BOTTOM_SHEET_EXPANDED_HEIGHT_RATIO,
   );
@@ -31,23 +35,27 @@ export function useBottomSheet(screenHeight: number) {
   const translateY = useSharedValue(collapsedOffset);
   const gestureStartY = useSharedValue(collapsedOffset);
 
-  useEffect(() => {
+  /** Đưa sheet về trạng thái thu gọn khi kích thước màn hình thay đổi. */
+  useEffect(function synchronizeCollapsedOffset() {
     translateY.value = collapsedOffset;
     gestureStartY.value = collapsedOffset;
   }, [collapsedOffset, gestureStartY, translateY]);
 
+  /** Chạy spring animation tới offset dọc được yêu cầu. */
   function snapTo(position: number) {
     "worklet";
 
     translateY.value = withSpring(position, BOTTOM_SHEET_SPRING_CONFIG);
   }
 
+  /** Ghi lại vị trí bắt đầu để translation của gesture được tính tương đối. */
   function handleGestureBegin() {
     "worklet";
 
     gestureStartY.value = translateY.value;
   }
 
+  /** Cập nhật vị trí sheet trong giới hạn từ mở hoàn toàn đến thu gọn. */
   function handleGestureUpdate(
     event: GestureUpdateEvent<PanGestureHandlerEventPayload>,
   ) {
@@ -60,6 +68,7 @@ export function useBottomSheet(screenHeight: number) {
     );
   }
 
+  /** Chọn snap point dựa trên vận tốc vuốt, sau đó mới xét vị trí hiện tại. */
   function handleGestureEnd(
     event: GestureStateChangeEvent<PanGestureHandlerEventPayload>,
   ) {
@@ -75,7 +84,11 @@ export function useBottomSheet(screenHeight: number) {
       return;
     }
 
-    snapTo(translateY.value < collapsedOffset / 2 ? 0 : collapsedOffset);
+    if (translateY.value < collapsedOffset / 2) {
+      snapTo(0);
+      return;
+    }
+    snapTo(collapsedOffset);
   }
 
   const panGesture = Gesture.Pan()
@@ -83,12 +96,19 @@ export function useBottomSheet(screenHeight: number) {
     .onUpdate(handleGestureUpdate)
     .onEnd(handleGestureEnd);
 
-  const animatedSheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
+  const animatedSheetStyle = useAnimatedStyle(function buildAnimatedSheetStyle() {
+    return {
+      transform: [{ translateY: translateY.value }],
+    };
+  });
 
+  /** Chuyển qua lại giữa trạng thái mở rộng và thu gọn. */
   function toggleSheet() {
-    snapTo(translateY.value < collapsedOffset / 2 ? collapsedOffset : 0);
+    if (translateY.value < collapsedOffset / 2) {
+      snapTo(collapsedOffset);
+      return;
+    }
+    snapTo(0);
   }
 
   return {

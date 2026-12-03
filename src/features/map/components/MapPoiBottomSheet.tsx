@@ -16,46 +16,125 @@ import { SymbolView } from "expo-symbols";
 import { GestureDetector } from "react-native-gesture-handler";
 
 import Animated from "react-native-reanimated";
+import type { ReactElement } from "react";
 
 import { useTheme } from "@/hooks/use-theme";
 
-import { useBottomSheet } from "../hooks/useBottomSheet";
-import { usePoiSearch } from "../hooks/usePoiSearch";
-import type { PointOfInterest } from "../types";
-import { PoiCard } from "./PoiCard";
+import { useMapBottomSheet } from "../hooks/useMapBottomSheet";
+import { useMapPoiSearch } from "../hooks/useMapPoiSearch";
+import type { PointOfInterest } from "../types/map.types";
+import { MapPoiCard } from "./MapPoiCard";
 
-type BottomSheetProps = {
+type MapPoiBottomSheetProps = {
   pois: PointOfInterest[];
   errorMessage: string | null;
   isLoading: boolean;
   onPoiPress?(poi: PointOfInterest): void;
 };
 
+/** Tạo khoảng cách đồng nhất giữa hai POI card trong FlatList. */
 function PoiSeparator() {
   const theme = useTheme();
 
   return <View style={{ height: theme.spacing.sm + theme.spacing.xs }} />;
 }
 
-export default function BottomSheet({
+/**
+ * Hiển thị panel trượt chứa ô tìm kiếm, trạng thái tải/lỗi và danh sách POI.
+ * Component chỉ quản lý phần trình bày; tìm kiếm và chuyển động được giao cho hook.
+ */
+export default function MapPoiBottomSheet({
   pois,
   errorMessage,
   isLoading,
   onPoiPress,
-}: BottomSheetProps) {
+}: MapPoiBottomSheetProps) {
   const theme = useTheme();
   const { height: screenHeight } = useWindowDimensions();
   const { animatedSheetStyle, panGesture, sheetHeight, toggleSheet } =
-    useBottomSheet(screenHeight);
+    useMapBottomSheet(screenHeight);
   const { clearSearch, filteredPois, searchQuery, setSearchQuery } =
-    usePoiSearch(pois);
+    useMapPoiSearch(pois);
 
+  /** Trả về khóa ổn định để FlatList tái sử dụng đúng POI card. */
   function getPoiKey(poi: PointOfInterest) {
     return poi.id;
   }
 
+  /** Chuyển một POI thành card và truyền callback mở chi tiết nếu được cung cấp. */
   function renderPoi({ item }: ListRenderItemInfo<PointOfInterest>) {
-    return <PoiCard poi={item} onPress={onPoiPress} />;
+    return <MapPoiCard poi={item} onPress={onPoiPress} />;
+  }
+
+  let clearSearchButton: ReactElement | null = null;
+  if (searchQuery.length > 0) {
+    clearSearchButton = (
+      <Pressable
+        accessibilityLabel="Clear search"
+        accessibilityRole="button"
+        hitSlop={12}
+        onPress={clearSearch}
+      >
+        <SymbolView
+          name={{
+            ios: "xmark.circle.fill",
+            android: "cancel",
+            web: "cancel",
+          }}
+          size={20}
+          tintColor={theme.colors.textMuted}
+        />
+      </Pressable>
+    );
+  }
+
+  let emptyStateTitle = "No points of interest found";
+  let emptyStateMessage = "Try searching for another name or category.";
+  if (errorMessage !== null) {
+    emptyStateTitle = "Unable to load points of interest";
+    emptyStateMessage = errorMessage;
+  }
+
+  let emptyListContent: ReactElement = (
+    <View
+      style={[
+        styles.emptyState,
+        { paddingBottom: theme.spacing.lg + theme.spacing.xs },
+      ]}
+    >
+      <SymbolView
+        name={{
+          ios: "mappin.slash",
+          android: "location_off",
+          web: "location_off",
+        }}
+        size={28}
+        tintColor={theme.colors.textMuted}
+      />
+      <Text
+        style={[
+          theme.typography.bodyStrong,
+          { marginTop: theme.spacing.sm },
+          { color: theme.colors.textPrimary },
+        ]}
+      >
+        {emptyStateTitle}
+      </Text>
+      <Text
+        style={[
+          theme.typography.caption,
+          { marginTop: theme.spacing.xs },
+          { color: theme.colors.textSecondary },
+        ]}
+      >
+        {emptyStateMessage}
+      </Text>
+    </View>
+  );
+  if (isLoading) {
+    emptyListContent = (
+      <ActivityIndicator color={theme.colors.primary} size="large" />
+    );
   }
 
   return (
@@ -127,24 +206,7 @@ export default function BottomSheet({
           ]}
           value={searchQuery}
         />
-        {searchQuery.length > 0 && (
-          <Pressable
-            accessibilityLabel="Clear search"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={clearSearch}
-          >
-            <SymbolView
-              name={{
-                ios: "xmark.circle.fill",
-                android: "cancel",
-                web: "cancel",
-              }}
-              size={20}
-              tintColor={theme.colors.textMuted}
-            />
-          </Pressable>
-        )}
+        {clearSearchButton}
       </View>
 
       {/* FlatList chỉ render các card đang hiển thị, phù hợp khi số POI tăng lớn. */}
@@ -160,46 +222,7 @@ export default function BottomSheet({
         ItemSeparatorComponent={PoiSeparator}
         keyboardShouldPersistTaps="handled"
         keyExtractor={getPoiKey}
-        ListEmptyComponent={isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} size="large" />
-        ) : (
-          <View
-            style={[
-              styles.emptyState,
-              { paddingBottom: theme.spacing.lg + theme.spacing.xs },
-            ]}
-          >
-            <SymbolView
-              name={{
-                ios: "mappin.slash",
-                android: "location_off",
-                web: "location_off",
-              }}
-              size={28}
-              tintColor={theme.colors.textMuted}
-            />
-            <Text
-              style={[
-                theme.typography.bodyStrong,
-                { marginTop: theme.spacing.sm },
-                { color: theme.colors.textPrimary },
-              ]}
-            >
-              {errorMessage === null
-                ? "No points of interest found"
-                : "Unable to load points of interest"}
-            </Text>
-            <Text
-              style={[
-                theme.typography.caption,
-                { marginTop: theme.spacing.xs },
-                { color: theme.colors.textSecondary },
-              ]}
-            >
-              {errorMessage ?? "Try searching for another name or category."}
-            </Text>
-          </View>
-        )}
+        ListEmptyComponent={emptyListContent}
         nestedScrollEnabled
         renderItem={renderPoi}
         showsVerticalScrollIndicator={false}

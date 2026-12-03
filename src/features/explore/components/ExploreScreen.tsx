@@ -16,11 +16,11 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useTheme } from "@/hooks/use-theme";
 import { usePublicPois } from "@/hooks/use-public-pois";
-import { useUserLocation } from "@/features/map/hooks/useUserLocation";
+import { useUserLocation } from "@/hooks/use-user-location";
 
 import { EXPLORE_IMAGES } from "../constants/explore-assets";
 import type { ExplorePointOfInterest } from "../types/explore.types";
-import { PoiCard } from "./PoiCard";
+import { ExplorePoiCard } from "./ExplorePoiCard";
 
 export default function ExploreScreen() {
   const router = useRouter();
@@ -71,7 +71,7 @@ export default function ExploreScreen() {
   } else {
     const cards: ReactNode[] = [];
     for (const poi of filteredPois) {
-      cards.push(<PoiCard key={poi.id} poi={poi} onPress={handlePoiPress} />);
+      cards.push(<ExplorePoiCard key={poi.id} poi={poi} onPress={handlePoiPress} />);
     }
     listContent = <View style={styles.listItems}>{cards}</View>;
   }

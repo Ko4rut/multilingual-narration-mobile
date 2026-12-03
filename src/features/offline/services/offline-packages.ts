@@ -235,7 +235,7 @@ function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): Pu
   if (item.image !== null) imageUrl = new File(p.directoryUri, imageName(index)).uri;
   return { id: item.poi_id, name: item.poi_name, description: item.poi_location, imageUrl,
     latitude: Number(item.latitude), longitude: Number(item.longitude), categories: [],
-    distanceMeters: null, qrCode: "" };
+    distanceMeters: null, qrCode: "", triggerRadiusMeters: Number(item.trigger_radius_meter) };
 }
 /** Một POI có thể nằm trong nhiều gói ngôn ngữ; chỉ hiển thị một lần. */
 export async function getLocalPois(origin: string): Promise<PublicPoi[]> {

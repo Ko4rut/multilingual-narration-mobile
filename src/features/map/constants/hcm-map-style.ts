@@ -1,6 +1,10 @@
-/** Fully local Protomaps v4 vector basemap sourced from an app-local PMTiles file. */
+/** Tạo style bản đồ TP.HCM hoàn toàn cục bộ từ PMTiles và glyph đã đóng gói. */
 import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 
+/**
+ * Kiểm tra URI tài nguyên rồi tạo StyleSpecification cho MapLibre.
+ * Các layer được sắp theo thứ tự nền, địa hình, đường và nhãn để hiển thị đúng lớp.
+ */
 export function createHcmMapStyle(pmtilesUri: string, glyphsUrl: string): StyleSpecification {
   if (!pmtilesUri.startsWith("pmtiles://file://")) {
     throw new Error("MapLibre requires an absolute local PMTiles file URI.");

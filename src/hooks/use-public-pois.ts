@@ -9,32 +9,35 @@ import {
   type PublicPoi,
   type PublicPoiNarration,
 } from "@/services/public-pois.api";
+import { calculateDistanceMeters } from "@/utils/geo-distance";
 
 type Coordinate = { latitude: number; longitude: number } | null;
 
-function toRadians(value: number): number {
-  return value * (Math.PI / 180);
-}
-
-function calculateDistanceMeters(from: Coordinate, poi: PublicPoi): number | null {
+function calculatePoiDistance(from: Coordinate, poi: PublicPoi): number | null {
   if (from === null) {
     return null;
   }
+  return calculateDistanceMeters(from, poi);
+}
 
-  const earthRadiusMeters = 6_371_000;
-  const latitudeDelta = toRadians(poi.latitude - from.latitude);
-  const longitudeDelta = toRadians(poi.longitude - from.longitude);
-  const fromLatitude = toRadians(from.latitude);
-  const poiLatitude = toRadians(poi.latitude);
-  const haversine =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(fromLatitude) *
-      Math.cos(poiLatitude) *
-      Math.sin(longitudeDelta / 2) ** 2;
-
-  return Math.round(
-    2 * earthRadiusMeters * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine)),
-  );
+/**
+ * Đưa POI gần người dùng lên trước; POI chưa có khoảng cách nằm cuối.
+ * Khi hai POI có cùng khoảng cách, tên được dùng để giữ thứ tự ổn định.
+ */
+function compareByNearest(first: PublicPoi, second: PublicPoi): number {
+  if (first.distanceMeters === null && second.distanceMeters === null) {
+    return first.name.localeCompare(second.name, "en");
+  }
+  if (first.distanceMeters === null) {
+    return 1;
+  }
+  if (second.distanceMeters === null) {
+    return -1;
+  }
+  if (first.distanceMeters === second.distanceMeters) {
+    return first.name.localeCompare(second.name, "en");
+  }
+  return first.distanceMeters - second.distanceMeters;
 }
 
 export function usePublicPois(currentLocation: Coordinate) {
@@ -79,13 +82,13 @@ export function usePublicPois(currentLocation: Coordinate) {
     };
   }, [requestVersion]));
 
-  // Tính khoảng cách từ GPS hiện tại, không gọi lại API khi tọa độ thay đổi.
+  // Tính và sắp xếp theo GPS hiện tại, không gọi lại API khi tọa độ thay đổi.
   const poisWithDistance = useMemo(function calculateDistances() {
     const result: PublicPoi[] = [];
     for (const poi of pois) {
-      result.push({ ...poi, distanceMeters: calculateDistanceMeters(currentLocation, poi) });
+      result.push({ ...poi, distanceMeters: calculatePoiDistance(currentLocation, poi) });
     }
-    return result;
+    return result.sort(compareByNearest);
   }, [currentLocation, pois]);
 
   return { pois: poisWithDistance, errorMessage, isLoading, reload };

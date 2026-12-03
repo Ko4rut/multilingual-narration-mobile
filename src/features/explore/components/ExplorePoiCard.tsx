@@ -1,6 +1,5 @@
-/** Biến thể thẻ POI dùng trong bottom sheet của bản đồ. */
+/** Thẻ POI của Explore, gồm ảnh, category chạy ngang và khoảng cách. */
 import { Image } from "expo-image";
-import { SymbolView } from "expo-symbols";
 import {
   Animated,
   Pressable,
@@ -10,47 +9,40 @@ import {
   type LayoutChangeEvent,
   type PressableStateCallbackType,
 } from "react-native";
+import type { ReactNode } from "react";
 
 import { useCategoryMarquee } from "@/hooks/use-category-marquee";
 import { useTheme } from "@/hooks/use-theme";
 import { formatDistance } from "@/utils/format-distance";
 
-import type { PointOfInterest } from "../types";
+import { EXPLORE_IMAGES } from "../constants/explore-assets";
+import type { ExplorePointOfInterest } from "../types/explore.types";
 
-type PoiCardProps = {
-  poi: PointOfInterest;
-  onPress?(poi: PointOfInterest): void;
+type ExplorePoiCardProps = {
+  poi: ExplorePointOfInterest;
+  onPress?(poi: ExplorePointOfInterest): void;
 };
 
-type CategoryMarqueeProps = {
-  categories: string[];
-};
-
-type CategorySequenceProps = CategoryMarqueeProps & {
-  onLayout?(event: LayoutChangeEvent): void;
-};
-
-// Hiển thị một category dưới dạng badge và giữ nội dung trên một dòng.
+// COMPONENT TẠO THẺ DANH MỤC CÓ NỀN TRẮNG
 function CategoryBadge({ category }: { category: string }) {
   const theme = useTheme();
-
   return (
     <View
       style={[
         styles.categoryBadge,
         {
-          backgroundColor: theme.colors.surface,
+          backgroundColor: theme.colors.background,
           borderRadius: theme.radius.sm,
           paddingHorizontal: theme.spacing.sm,
-          paddingVertical: theme.spacing.xs,
+          paddingVertical: 4,
         },
       ]}
     >
       <Text
         numberOfLines={1}
         style={[
-          theme.typography.overline,
-          { color: theme.colors.textSecondary },
+          theme.typography.caption,
+          { color: theme.colors.textSecondary, fontWeight: "600" },
         ]}
       >
         {category}
@@ -59,8 +51,14 @@ function CategoryBadge({ category }: { category: string }) {
   );
 }
 
-// Tạo một dãy category để có thể đo chiều rộng và lặp lại khi chạy marquee.
-function CategorySequence({ categories, onLayout }: CategorySequenceProps) {
+// COMPONENT ĐO CHIỀU RỘNG DÃY DANH MỤC
+function CategorySequence({
+  categories,
+  onLayout,
+}: {
+  categories: string[];
+  onLayout?: (event: LayoutChangeEvent) => void;
+}) {
   const theme = useTheme();
 
   function renderCategory(category: string, index: number) {
@@ -77,8 +75,7 @@ function CategorySequence({ categories, onLayout }: CategorySequenceProps) {
   );
 }
 
-// Chỉ chạy marquee khi toàn bộ category dài hơn chiều rộng khả dụng.
-function CategoryMarquee({ categories }: CategoryMarqueeProps) {
+function CategoryMarquee({ categories }: { categories: string[] }) {
   const theme = useTheme();
   const marqueeGap = theme.spacing.xs;
   const {
@@ -87,6 +84,17 @@ function CategoryMarquee({ categories }: CategoryMarqueeProps) {
     isOverflowing,
     translateX,
   } = useCategoryMarquee(marqueeGap);
+  let repeatedSequence: ReactNode = null;
+  if (isOverflowing) {
+    repeatedSequence = (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <CategorySequence categories={categories} />
+      </View>
+    );
+  }
 
   return (
     <View onLayout={handleViewportLayout} style={styles.categoriesViewport}>
@@ -99,40 +107,63 @@ function CategoryMarquee({ categories }: CategoryMarqueeProps) {
           },
         ]}
       >
-        {/* Đo trực tiếp dãy badge không co lại để nhận đúng chiều rộng nội dung. */}
         <CategorySequence
           categories={categories}
           onLayout={handleContentLayout}
         />
-
-        {isOverflowing ? (
-          // Bản sao tạo chuyển động nối tiếp; ẩn khỏi trình đọc màn hình để tránh lặp nội dung.
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <CategorySequence categories={categories} />
-          </View>
-        ) : null}
+        {repeatedSequence}
       </Animated.View>
     </View>
   );
 }
 
-export function PoiCard({ poi, onPress }: PoiCardProps) {
+// COMPONENT CHÍNH CỦA POI CARD
+export function ExplorePoiCard({ poi, onPress }: ExplorePoiCardProps) {
   const theme = useTheme();
-  const distanceLabel =
-    poi.distanceMeters === null ? null : formatDistance(poi.distanceMeters);
+  let distanceLabel: string | null = null;
+  if (poi.distanceMeters !== null) {
+    distanceLabel = formatDistance(poi.distanceMeters);
+  }
+
+  let accessibilityLabel = poi.name;
+  let distanceContent: ReactNode = null;
+  if (distanceLabel !== null) {
+    accessibilityLabel = `${poi.name}, ${distanceLabel} away`;
+    distanceContent = (
+      <View style={styles.distance}>
+        <Image
+          source={EXPLORE_IMAGES.mapPin}
+          style={[
+            styles.distanceIcon,
+            { tintColor: theme.colors.primaryDark },
+          ]}
+          contentFit="contain"
+        />
+        <Text
+          style={[
+            theme.typography.label,
+            { color: theme.colors.primaryDark, fontSize: 13 },
+          ]}
+        >
+          {distanceLabel}
+        </Text>
+      </View>
+    );
+  }
 
   function handlePress() {
     onPress?.(poi);
   }
 
   function getCardStyle({ pressed }: PressableStateCallbackType) {
+    let backgroundColor = theme.colors.card;
+    if (pressed) {
+      backgroundColor = theme.colors.cardHover;
+    }
     return [
       styles.card,
       {
-        backgroundColor: pressed ? theme.colors.cardHover : theme.colors.card,
+        backgroundColor,
         borderRadius: theme.radius.lg,
         padding: theme.spacing.sm + theme.spacing.xs,
       },
@@ -140,17 +171,13 @@ export function PoiCard({ poi, onPress }: PoiCardProps) {
   }
 
   return (
-    // Toàn bộ card là vùng nhấn để mở trang chi tiết POI.
     <Pressable
       accessibilityHint="Opens details and narration for this point of interest"
-      accessibilityLabel={
-        distanceLabel === null ? poi.name : `${poi.name}, ${distanceLabel} away`
-      }
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       onPress={handlePress}
       style={getCardStyle}
     >
-      {/* Ảnh đại diện của POI được crop để luôn lấp đầy khung vuông. */}
       <Image
         accessibilityLabel={`Photo of ${poi.name}`}
         contentFit="cover"
@@ -171,47 +198,18 @@ export function PoiCard({ poi, onPress }: PoiCardProps) {
           { marginLeft: theme.spacing.sm + theme.spacing.xs },
         ]}
       >
-        {/* Hàng metadata gồm nhiều category bên trái và khoảng cách bên phải. */}
         <View style={[styles.metaRow, { gap: theme.spacing.sm }]}>
-          {/* Category giữ trên một dòng và tự chạy khi vượt quá chiều rộng khả dụng. */}
           <CategoryMarquee categories={poi.categories} />
 
-          {distanceLabel !== null ? <View
-            style={[
-              styles.distance,
-              {
-                gap: theme.spacing.xs,
-                paddingTop: theme.spacing.xs,
-              },
-            ]}
-          >
-            <SymbolView
-              name={{
-                ios: "mappin.circle.fill",
-                android: "location_on",
-                web: "location_on",
-              }}
-              size={16}
-              tintColor={theme.colors.primaryDark}
-            />
-            <Text
-              style={[
-                theme.typography.overline,
-                { color: theme.colors.primaryDark },
-              ]}
-            >
-              {distanceLabel}
-            </Text>
-          </View> : null}
+          {distanceContent}
         </View>
 
-        {/* Tên và mô tả giới hạn một dòng để các card giữ bố cục đồng đều. */}
+        {/* Tên và mô tả POI */}
         <Text
           numberOfLines={1}
           style={[
             theme.typography.sectionTitle,
-            { marginTop: theme.spacing.sm },
-            { color: theme.colors.textPrimary },
+            { marginTop: 6, color: theme.colors.textPrimary },
           ]}
         >
           {poi.name}
@@ -221,8 +219,7 @@ export function PoiCard({ poi, onPress }: PoiCardProps) {
           numberOfLines={1}
           style={[
             theme.typography.caption,
-            { marginTop: theme.spacing.xs },
-            { color: theme.colors.textSecondary },
+            { marginTop: 4, color: theme.colors.textSecondary },
           ]}
         >
           {poi.description}
@@ -249,7 +246,7 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
   },
   categoriesViewport: {
     flex: 1,
@@ -265,9 +262,15 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     maxWidth: 128,
+    justifyContent: "center",
   },
   distance: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  distanceIcon: {
+    width: 14,
+    height: 14,
+    marginRight: 4,
   },
 });
