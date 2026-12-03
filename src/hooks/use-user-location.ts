@@ -1,12 +1,15 @@
 /**
  * Xin quyền vị trí và theo dõi GPS.
  *
- * Bản đồ nền độc lập với GPS: từ chối quyền hoặc tắt dịch vụ vị trí
- * không ngăn người dùng xem PMTiles offline.
+ * Hook dùng chung cho Explore, Map và tự động kích hoạt thuyết minh.
  */
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 
+/**
+ * Xin quyền foreground location, đọc vị trí đầu tiên và đăng ký theo dõi GPS.
+ * Hook luôn hủy subscription khi component unmount hoặc quá trình khởi tạo bị hủy.
+ */
 export function useUserLocation() {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [permission, setPermission] = useState<Location.PermissionStatus | null>(null);
@@ -15,6 +18,7 @@ export function useUserLocation() {
     let active = true;
     let subscription: Location.LocationSubscription | null = null;
 
+    /** Chỉ ghi nhận tọa độ mới khi component vẫn còn hoạt động. */
     function handlePositionUpdate(newLocation: Location.LocationObject): void {
       if (!active) {
         return;
@@ -23,6 +27,7 @@ export function useUserLocation() {
       setLocation(newLocation);
     }
 
+    /** Xin quyền, kiểm tra dịch vụ GPS và bắt đầu watcher theo khoảng cách. */
     async function startTracking(): Promise<void> {
       try {
         const permissionResult = await Location.requestForegroundPermissionsAsync();
@@ -83,6 +88,7 @@ export function useUserLocation() {
 
     void startTracking();
 
+    /** Ngăn callback bất đồng bộ cập nhật state và giải phóng GPS watcher. */
     return function stopLocationTracking() {
       active = false;
 
