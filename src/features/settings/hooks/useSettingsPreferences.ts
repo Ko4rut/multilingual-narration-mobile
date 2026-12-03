@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Appearance, useColorScheme } from "react-native";
 
-import { DEFAULT_SETTINGS_PREFERENCES } from "../constants/preferences";
+import { useAutoplayPreference } from "../context/AutoplayPreferenceContext";
 import { useLanguagePreference } from "../context/LanguagePreferenceContext";
 import type {
   LanguageOption,
@@ -10,6 +10,7 @@ import type {
 
 export function useSettingsPreferences() {
   const colorScheme = useColorScheme();
+  const autoplay = useAutoplayPreference();
   const {
     selectedLanguageId,
     languageCode,
@@ -19,9 +20,6 @@ export function useSettingsPreferences() {
     setSelectedLanguageId,
     refreshLanguages,
   } = useLanguagePreference();
-  const [isAutoplayEnabled, setIsAutoplayEnabled] = useState<boolean>(
-    DEFAULT_SETTINGS_PREFERENCES.autoplayEnabled,
-  );
   const [isLanguagePickerVisible, setIsLanguagePickerVisible] = useState(false);
 
   function openLanguagePicker() {
@@ -49,8 +47,8 @@ export function useSettingsPreferences() {
       setDarkModeEnabled,
     },
     autoplay: {
-      isEnabled: isAutoplayEnabled,
-      setEnabled: setIsAutoplayEnabled,
+      isEnabled: autoplay.isEnabled,
+      setEnabled: autoplay.setEnabled,
     },
     language: {
       closePicker: closeLanguagePicker,

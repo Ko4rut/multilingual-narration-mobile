@@ -10,11 +10,16 @@ import { useEffect, useState } from "react";
  * Xin quyền foreground location, đọc vị trí đầu tiên và đăng ký theo dõi GPS.
  * Hook luôn hủy subscription khi component unmount hoặc quá trình khởi tạo bị hủy.
  */
-export function useUserLocation() {
+export function useUserLocation(enabled = true) {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [permission, setPermission] = useState<Location.PermissionStatus | null>(null);
 
   useEffect(function setupLocationTracking() {
+    if (!enabled) {
+      setLocation(null);
+      setPermission(null);
+      return;
+    }
     let active = true;
     let subscription: Location.LocationSubscription | null = null;
 
@@ -97,7 +102,7 @@ export function useUserLocation() {
         subscription = null;
       }
     };
-  }, []);
+  }, [enabled]);
 
   return { location, permission };
 }

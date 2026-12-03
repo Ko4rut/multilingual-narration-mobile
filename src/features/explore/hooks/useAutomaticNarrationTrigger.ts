@@ -60,7 +60,7 @@ function findNearestEnteredPoi(
  */
 export function useAutomaticNarrationTrigger(enabled: boolean): void {
   const router = useRouter();
-  const { location } = useUserLocation();
+  const { location } = useUserLocation(enabled);
   const [pois, setPois] = useState<PublicPoi[]>([]);
   const previousInsideRef = useRef<Set<string>>(new Set());
   const pendingTriggerRef = useRef<PendingTrigger | null>(null);
@@ -97,6 +97,17 @@ export function useAutomaticNarrationTrigger(enabled: boolean): void {
       }
     };
   }, []);
+
+  useEffect(function cancelPendingTriggerWhenDisabled() {
+    if (enabled) {
+      return;
+    }
+    if (pendingTriggerRef.current !== null) {
+      clearTimeout(pendingTriggerRef.current.timeout);
+      pendingTriggerRef.current = null;
+    }
+    previousInsideRef.current.clear();
+  }, [enabled]);
 
   useEffect(function detectTriggerEntry() {
     if (!enabled || location === null || pois.length === 0) {

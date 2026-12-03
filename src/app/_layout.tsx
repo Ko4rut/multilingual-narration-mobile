@@ -17,6 +17,7 @@ import { useAutomaticNarrationTrigger } from "@/features/explore/hooks/useAutoma
 import { useTheme } from "@/hooks/use-theme";
 import { BundledMapUriContext } from "@/features/offline/context/BundledMapContext";
 import { LanguagePreferenceProvider, useLanguagePreference } from "@/features/settings/context/LanguagePreferenceContext";
+import { AutoplayPreferenceProvider, useAutoplayPreference } from "@/features/settings/context/AutoplayPreferenceContext";
 import { useOfflineResources } from "@/features/offline/hooks/useOfflineResources";
 import AppSplash from "@/features/startup/components/AppSplash";
 import { useStartup } from "@/features/startup/hooks/useStartup";
@@ -31,10 +32,12 @@ function ReadyNavigation({
   backgroundColor: string;
 }) {
   const { isReady } = useLanguagePreference();
-  useAutomaticNarrationTrigger(isReady);
+  const autoplay = useAutoplayPreference();
+  const preferencesReady = isReady && autoplay.isReady;
+  useAutomaticNarrationTrigger(preferencesReady && autoplay.isEnabled);
 
   // Do not mount QR Scanner or Settings until the saved language has been restored.
-  if (!isReady) {
+  if (!preferencesReady) {
     return <AppSplash />;
   }
 
@@ -119,10 +122,12 @@ export default function RootLayout() {
 
   return (
     <LanguagePreferenceProvider>
-      <ReadyNavigation
-        resources={offline.resources}
-        backgroundColor={theme.colors.background}
-      />
+      <AutoplayPreferenceProvider>
+        <ReadyNavigation
+          resources={offline.resources}
+          backgroundColor={theme.colors.background}
+        />
+      </AutoplayPreferenceProvider>
     </LanguagePreferenceProvider>
   );
 }
