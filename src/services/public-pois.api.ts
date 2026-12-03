@@ -12,6 +12,7 @@ export type PublicPoi = {
   categories: string[];
   distanceMeters: number | null;
   qrCode: string;
+  triggerRadiusMeters: number;
 };
 
 export type PublicPoiNarration = {
@@ -51,9 +52,15 @@ function mapPoi(rawPoi: unknown, apiBaseUrl: string): PublicPoi {
 
   const latitude = Number(rawPoi.latitude);
   const longitude = Number(rawPoi.longitude);
+  const triggerRadiusMeters = Number(rawPoi.trigger_radius_meter);
 
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    throw new Error("The POI response contains invalid coordinates.");
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    !Number.isFinite(triggerRadiusMeters) ||
+    triggerRadiusMeters <= 0
+  ) {
+    throw new Error("The POI response contains invalid location data.");
   }
 
   if (!Array.isArray(rawPoi.categories)) {
@@ -79,6 +86,7 @@ function mapPoi(rawPoi: unknown, apiBaseUrl: string): PublicPoi {
     categories,
     distanceMeters: null,
     qrCode: rawPoi.poi_qr_code,
+    triggerRadiusMeters,
   };
 }
 
