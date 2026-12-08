@@ -1,5 +1,6 @@
 /** Thẻ POI của Explore, gồm ảnh, category chạy ngang và khoảng cách. */
 import { Image } from "expo-image";
+import { SymbolView } from "expo-symbols";
 import {
   Animated,
   Pressable,
@@ -15,7 +16,6 @@ import { useCategoryMarquee } from "@/hooks/use-category-marquee";
 import { useTheme } from "@/hooks/use-theme";
 import { formatDistance } from "@/utils/format-distance";
 
-import { EXPLORE_IMAGES } from "../constants/explore-assets";
 import type { ExplorePointOfInterest } from "../types/explore.types";
 
 type ExplorePoiCardProps = {
@@ -131,13 +131,14 @@ export function ExplorePoiCard({ poi, onPress }: ExplorePoiCardProps) {
     accessibilityLabel = `${poi.name}, ${distanceLabel} away`;
     distanceContent = (
       <View style={styles.distance}>
-        <Image
-          source={EXPLORE_IMAGES.mapPin}
-          style={[
-            styles.distanceIcon,
-            { tintColor: theme.colors.primaryDark },
-          ]}
-          contentFit="contain"
+        <SymbolView
+          name={{
+            ios: "mappin.circle.fill",
+            android: "location_on",
+            web: "location_on",
+          }}
+          size={14}
+          tintColor={theme.colors.primaryDark}
         />
         <Text
           style={[
@@ -267,10 +268,6 @@ const styles = StyleSheet.create({
   distance: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  distanceIcon: {
-    width: 14,
-    height: 14,
-    marginRight: 4,
+    gap: 4,
   },
 });

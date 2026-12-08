@@ -1,5 +1,6 @@
 /** Màn hình chi tiết POI, nhận điều hướng từ route và render dữ liệu feature. */
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ReactNode } from "react";
 
 import { ThemedText } from "@/components/themed-text";
@@ -14,7 +15,6 @@ import {
 } from "@/hooks/use-public-pois";
 import { formatDistance } from "@/utils/format-distance";
 
-import { EXPLORE_IMAGES } from "../constants/explore-assets";
 import { PoiDetailHero } from "./PoiDetailHero";
 
 type PoiDetailScreenProps = {
@@ -78,12 +78,14 @@ export default function PoiDetailScreen({
           { backgroundColor: theme.colors.surface },
         ]}
       >
-        <Image
-          source={EXPLORE_IMAGES.mapPin}
-          style={[
-            styles.locationIcon,
-            { tintColor: theme.colors.primaryDark },
-          ]}
+        <SymbolView
+          name={{
+            ios: "mappin.circle.fill",
+            android: "location_on",
+            web: "location_on",
+          }}
+          size={14}
+          tintColor={theme.colors.primaryDark}
         />
         <Text
           style={[
@@ -256,13 +258,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 16,
     flexDirection: "row",
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
-  },
-  locationIcon: {
-    height: 14,
-    marginRight: 4,
-    width: 14,
   },
   scriptSection: {
     marginTop: 10,
