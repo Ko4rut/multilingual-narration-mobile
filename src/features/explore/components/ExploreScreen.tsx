@@ -68,6 +68,21 @@ export default function ExploreScreen() {
         </Pressable>
       </View>
     );
+  } else if (filteredPois.length === 0) {
+    let emptyMessage = "No points of interest are available right now.";
+    if (searchQuery.trim().length > 0) {
+      emptyMessage = "Try searching for another point of interest.";
+    }
+    listContent = (
+      <View style={styles.emptyState}>
+        <ThemedText color="textPrimary" style={theme.typography.bodyStrong}>
+          No points of interest found
+        </ThemedText>
+        <ThemedText color="textSecondary" style={styles.emptyStateMessage}>
+          {emptyMessage}
+        </ThemedText>
+      </View>
+    );
   } else {
     const cards: ReactNode[] = [];
     for (const poi of filteredPois) {
@@ -209,6 +224,16 @@ const styles = StyleSheet.create({
   retryButton: { alignSelf: "center", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
   feedbackText: {
     paddingVertical: 24,
+    textAlign: "center",
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 48,
+  },
+  emptyStateMessage: {
+    marginTop: 8,
     textAlign: "center",
   },
 });
