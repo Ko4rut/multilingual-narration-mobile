@@ -7,9 +7,16 @@ import type {
   ResolvedQrAudio,
 } from "../types/qr-scan.types";
 import {
+  getLocalNarrationWithLanguageFallback,
+  getLocalPois,
+} from "@/features/offline/services/offline-packages";
+import {
   getApiBaseUrl,
   normalizeBackendAssetUrl,
 } from "@/services/api-base-url";
+
+const POI_QR_PATTERN = /^mnr:\/\/pois\/(poi-\d{6}-[a-z0-9]{8})$/;
+const QR_RESOLVE_TIMEOUT_MILLISECONDS = 15_000;
 
 /** Kiểm tra JSON object trước khi đọc field từ response chưa tin cậy. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -71,6 +78,64 @@ function normalizeAudioUrl(rawAudioUrl: string, apiBaseUrl: string): string {
   } catch (cause) {
     throw new Error("Backend trả về audio_url không hợp lệ.");
   }
+}
+
+function parsePoiId(qrCode: string): string | null {
+  const match = POI_QR_PATTERN.exec(qrCode);
+  if (match === null) {
+    return null;
+  }
+  return match[1];
+}
+
+/** Resolve QR từ package đã cài khi thiết bị không thể gọi backend. */
+async function resolveOfflineQrAudio(
+  qrCode: string,
+  requestedLanguageCode: string,
+  apiBaseUrl: string,
+): Promise<ResolvedQrAudio> {
+  const poiId = parsePoiId(qrCode);
+  if (poiId === null) {
+    throw new Error("Mã QR không đúng định dạng của hệ thống.");
+  }
+
+  const pois = await getLocalPois(apiBaseUrl);
+  let matchedPoi = null;
+  for (const poi of pois) {
+    if (poi.id === poiId) {
+      matchedPoi = poi;
+      break;
+    }
+  }
+  if (matchedPoi === null) {
+    throw new Error(
+      "Không thể kết nối Backend và POI này chưa có trong gói offline.",
+    );
+  }
+
+  const narration = await getLocalNarrationWithLanguageFallback(
+    apiBaseUrl,
+    poiId,
+    requestedLanguageCode,
+  );
+  if (narration === null) {
+    throw new Error(
+      "Không thể kết nối Backend và chưa tải narration offline phù hợp.",
+    );
+  }
+
+  return {
+    qrCode,
+    poiId,
+    poiName: matchedPoi.name,
+    contentId: narration.contentId,
+    narrationTitle: narration.title,
+    languageCode: narration.languageCode,
+    requestedLanguageCode,
+    isFallback: narration.isFallback,
+    audioUrl: narration.audioUrl,
+    durationSeconds: narration.durationSeconds,
+  };
 }
 
 /** Kiểm tra các field thực sự dùng cho việc xác định audio trước khi đưa cho UI. */
@@ -143,7 +208,6 @@ function mapResolvedAudio(
     isFallback: narration.is_fallback,
     audioUrl: normalizedAudioUrl,
     durationSeconds: audio.audio_duration_sec,
-    audioSourceType: audio.audio_source_type,
   };
 }
 
@@ -172,14 +236,38 @@ export async function resolveQrAudio(
     language_code: languageCode,
   };
 
-  const response = await fetch(apiBaseUrl + "/api/v1/pois/qr/resolve", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(requestBody),
-    signal: signal,
-  });
+  const requestController = new AbortController();
+  function cancelRequest(): void {
+    requestController.abort();
+  }
+  signal.addEventListener("abort", cancelRequest, { once: true });
+  if (signal.aborted) {
+    cancelRequest();
+  }
+  const timeout = setTimeout(
+    cancelRequest,
+    QR_RESOLVE_TIMEOUT_MILLISECONDS,
+  );
+
+  let response: Response;
+  try {
+    response = await fetch(apiBaseUrl + "/api/v1/pois/qr/resolve", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
+      signal: requestController.signal,
+    });
+  } catch (cause) {
+    if (signal.aborted) {
+      throw cause;
+    }
+    return resolveOfflineQrAudio(qrCode, languageCode, apiBaseUrl);
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener("abort", cancelRequest);
+  }
 
   if (!response.ok) {
     throw await getRequestError(response);

@@ -17,6 +17,12 @@ export interface PublishedPackage {
   included_categories?: { id: string; name: string }[];
 }
 
+export interface ManifestCategory {
+  category_id: string;
+  category_name: string;
+  category_code: string;
+}
+
 export interface ManifestItem {
   poi_id: string;
   poi_name: string;
@@ -28,6 +34,7 @@ export interface ManifestItem {
   content_version: number;
   narration_title: string;
   narration_script: string;
+  categories?: ManifestCategory[];
   audio: { url: string; size: number; mime_type: string; duration_sec: number; sha256: string };
   image: { url: string; sha256: string | null } | null;
 }

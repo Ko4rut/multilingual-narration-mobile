@@ -78,6 +78,18 @@ export function parseManifest(raw: unknown, record: PublishedPackage): PackageMa
       const img = object(i.image);
       if (!url(img.url) || (img.sha256 !== null && !hash(img.sha256))) throw new Error("Invalid image reference");
     }
+    if (i.categories !== undefined) {
+      if (!Array.isArray(i.categories)) throw new Error("Invalid manifest POI categories");
+      const categoryIds = new Set<string>();
+      for (const rawCategory of i.categories) {
+        const category = object(rawCategory);
+        if (!string(category.category_id) || !string(category.category_name) ||
+            !string(category.category_code) || categoryIds.has(category.category_id)) {
+          throw new Error("Invalid manifest POI category");
+        }
+        categoryIds.add(category.category_id);
+      }
+    }
     pois.add(i.poi_id);
     contents.add(i.content_id);
   }

@@ -233,8 +233,14 @@ async function localPackages(origin: string): Promise<InstalledPackage[]> {
 function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): PublicPoi {
   let imageUrl = "";
   if (item.image !== null) imageUrl = new File(p.directoryUri, imageName(index)).uri;
+  const categories: string[] = [];
+  for (const category of item.categories ?? []) {
+    if (!categories.includes(category.category_name)) {
+      categories.push(category.category_name);
+    }
+  }
   return { id: item.poi_id, name: item.poi_name, description: item.poi_location, imageUrl,
-    latitude: Number(item.latitude), longitude: Number(item.longitude), categories: [],
+    latitude: Number(item.latitude), longitude: Number(item.longitude), categories,
     distanceMeters: null, qrCode: "", triggerRadiusMeters: Number(item.trigger_radius_meter) };
 }
 /** Một POI có thể nằm trong nhiều gói ngôn ngữ; chỉ hiển thị một lần. */
@@ -250,7 +256,7 @@ export async function getLocalPois(origin: string): Promise<PublicPoi[]> {
   }
   return Array.from(result.values());
 }
-/** Chỉ sử dụng đúng ngôn ngữ đã tải; không giả lập bản dịch khác. */
+/** Đọc narration đúng ngôn ngữ từ package đã tải. */
 export async function getLocalNarration(origin: string, poiId: string, languageCode: string): Promise<PublicPoiNarration | null> {
   for (const p of await localPackages(origin)) {
     if (p.manifest.language_code.toLowerCase() !== languageCode.toLowerCase()) continue;
@@ -270,4 +276,30 @@ export async function getLocalNarration(origin: string, poiId: string, languageC
       audioUrl: new File(p.directoryUri, audioName(index,item)).uri, durationSeconds: item.audio.duration_sec };
   }
   return null;
+}
+
+/** Dùng cùng quy tắc với backend: ưu tiên ngôn ngữ yêu cầu, sau đó English. */
+export async function getLocalNarrationWithLanguageFallback(
+  origin: string,
+  poiId: string,
+  requestedLanguageCode: string,
+): Promise<PublicPoiNarration | null> {
+  const requested = requestedLanguageCode.trim().toLowerCase();
+  const exactNarration = await getLocalNarration(origin, poiId, requested);
+  if (exactNarration !== null) {
+    return exactNarration;
+  }
+  if (requested === "en") {
+    return null;
+  }
+
+  const englishNarration = await getLocalNarration(origin, poiId, "en");
+  if (englishNarration === null) {
+    return null;
+  }
+  return {
+    ...englishNarration,
+    requestedLanguageCode: requested,
+    isFallback: true,
+  };
 }
