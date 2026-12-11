@@ -1,5 +1,5 @@
 /**
- * Quản lý phát audio thuyết minh của Explore và luồng QR tái sử dụng.
+ * Quản lý phát audio thuyết minh của POI Detail và các nguồn điều hướng.
  *
  * Mỗi lần mở kết quả QR sẽ có một player riêng. useAudioPlayer tự giải phóng
  * player khi component unmount, tránh phát chồng sau khi chọn "Quét mã khác".

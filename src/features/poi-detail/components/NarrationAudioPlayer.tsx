@@ -1,5 +1,5 @@
 /**
- * Trình phát MP3 dùng chung cho narration từ QR và Explore.
+ * Trình phát MP3 dùng chung cho POI Detail, QR và Auto Narration.
  * Component tự tải và phát URL sau khi narration được resolve thành công.
  */
 import { SymbolView } from "expo-symbols";

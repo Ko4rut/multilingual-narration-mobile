@@ -65,7 +65,9 @@ export default function QrScanScreen() {
       pathname: "/poi/[id]",
       params: {
         id: resolvedAudio.poiId,
+        narrationLanguageCode: resolvedAudio.languageCode,
         qrCode: resolvedAudio.qrCode,
+        requestedLanguageCode: resolvedAudio.requestedLanguageCode,
       },
     });
 

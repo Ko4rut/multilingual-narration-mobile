@@ -69,7 +69,6 @@ export interface ResolvedQrAudio {
   isFallback: boolean;
   audioUrl: string;
   durationSeconds: number;
-  audioSourceType: "RECORD" | "TTS";
 }
 
 export type QrResolveStatus = "idle" | "loading" | "success" | "error";
