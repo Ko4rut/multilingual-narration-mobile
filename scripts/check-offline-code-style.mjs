@@ -52,6 +52,7 @@ function collectTypeScriptFiles(directory) {
 
 paths.push(...collectTypeScriptFiles("src/features/explore"));
 paths.push(...collectTypeScriptFiles("src/features/map"));
+paths.push(...collectTypeScriptFiles("src/features/poi-detail"));
 
 let errorCount = 0;
 let arrowCount = 0;

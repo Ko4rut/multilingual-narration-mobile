@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "src/features/offline/**"
+      - "src/features/poi-detail/**"
+      - "src/features/qr-scan/**"
       - "src/services/**"
       - "src/hooks/use-public-pois.ts"
       - "src/features/explore/components/ExploreScreen.tsx"
