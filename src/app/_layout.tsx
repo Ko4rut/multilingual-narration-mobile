@@ -31,10 +31,13 @@ function ReadyNavigation({
   resources: NonNullable<ReturnType<typeof useOfflineResources>["resources"]>;
   backgroundColor: string;
 }) {
+  const theme = useTheme();
   const { isReady } = useLanguagePreference();
   const autoplay = useAutoplayPreference();
   const preferencesReady = isReady && autoplay.isReady;
-  useAutomaticNarrationTrigger(preferencesReady && autoplay.isEnabled);
+  const automaticNarrationError = useAutomaticNarrationTrigger(
+    preferencesReady && autoplay.isEnabled,
+  );
 
   // Do not mount QR Scanner or Settings until the saved language has been restored.
   if (!preferencesReady) {
@@ -50,6 +53,25 @@ function ReadyNavigation({
             contentStyle: { backgroundColor },
           }}
         />
+        {automaticNarrationError !== null && (
+          <View
+            accessibilityRole="alert"
+            pointerEvents="none"
+            style={[
+              styles.automaticNarrationAlert,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.warning,
+                borderRadius: theme.radius.md,
+                padding: theme.spacing.md,
+              },
+            ]}
+          >
+            <ThemedText style={theme.typography.supporting}>
+              {automaticNarrationError}
+            </ThemedText>
+          </View>
+        )}
       </BundledMapUriContext.Provider>
     </GestureHandlerRootView>
   );
@@ -134,6 +156,14 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  automaticNarrationAlert: {
+    position: "absolute",
+    right: 16,
+    bottom: 96,
+    left: 16,
+    borderWidth: 1,
+    zIndex: 10,
+  },
   errorScreen: {
     flex: 1,
     justifyContent: "center",
