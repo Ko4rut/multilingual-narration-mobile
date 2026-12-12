@@ -17,6 +17,18 @@ import {
 
 const POI_QR_PATTERN = /^mnr:\/\/pois\/(poi-\d{6}-[a-z0-9]{8})$/;
 const QR_RESOLVE_TIMEOUT_MILLISECONDS = 15_000;
+const NARRATION_NOT_FOUND_DETAIL =
+  "No published narration with usable audio is available";
+
+class QrResolveHttpError extends Error {
+  readonly allowsOfflineFallback: boolean;
+
+  constructor(message: string, allowsOfflineFallback: boolean) {
+    super(message);
+    this.name = "QrResolveHttpError";
+    this.allowsOfflineFallback = allowsOfflineFallback;
+  }
+}
 
 /** Kiểm tra JSON object trước khi đọc field từ response chưa tin cậy. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,7 +52,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Không được dùng localhost khi điện thoại thật kết nối tới backend trên PC.
  */
 /** Trích lỗi backend thành thông báo dễ hiểu, không coi mọi lỗi là lỗi QR. */
-async function getRequestError(response: Response): Promise<Error> {
+async function getRequestError(response: Response): Promise<QrResolveHttpError> {
   let serverDetail = "";
 
   try {
@@ -57,13 +69,31 @@ async function getRequestError(response: Response): Promise<Error> {
   }
 
   if (response.status === 404) {
-    return new Error("Không tìm thấy POI đang hoạt động hoặc audio đã xuất bản.");
+    if (serverDetail === NARRATION_NOT_FOUND_DETAIL) {
+      return new QrResolveHttpError(
+        "Không có audio online phù hợp.",
+        true,
+      );
+    }
+    return new QrResolveHttpError(
+      "Không tìm thấy POI đang hoạt động.",
+      false,
+    );
   } else if (response.status === 422) {
-    return new Error("Mã QR không hợp lệ: " + serverDetail);
+    return new QrResolveHttpError(
+      "Mã QR không hợp lệ: " + serverDetail,
+      false,
+    );
   } else if (response.status >= 500) {
-    return new Error("Máy chủ đang gặp lỗi. Vui lòng thử lại.");
+    return new QrResolveHttpError(
+      "Máy chủ đang gặp lỗi. Vui lòng thử lại.",
+      true,
+    );
   } else {
-    return new Error("Resolve QR thất bại (HTTP " + response.status + "): " + serverDetail);
+    return new QrResolveHttpError(
+      "Resolve QR thất bại (HTTP " + response.status + "): " + serverDetail,
+      false,
+    );
   }
 }
 
@@ -270,7 +300,11 @@ export async function resolveQrAudio(
   }
 
   if (!response.ok) {
-    throw await getRequestError(response);
+    const requestError = await getRequestError(response);
+    if (requestError.allowsOfflineFallback) {
+      return resolveOfflineQrAudio(qrCode, languageCode, apiBaseUrl);
+    }
+    throw requestError;
   }
 
   const rawResponse: unknown = await response.json();
