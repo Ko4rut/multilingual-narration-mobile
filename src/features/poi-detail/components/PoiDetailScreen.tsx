@@ -9,9 +9,9 @@ import { NarrationAudioPlayer } from "./NarrationAudioPlayer";
 import { useLanguagePreference } from "@/features/settings/context/LanguagePreferenceContext";
 import { useTheme } from "@/hooks/use-theme";
 import {
-  usePublicPoi,
-  usePublicPoiNarration,
-} from "@/hooks/use-public-pois";
+  useActivePoi,
+  usePublishedPoiNarration,
+} from "@/hooks/use-active-pois";
 import { formatDistance } from "@/utils/format-distance";
 
 import { AutomaticNarrationAudioPlayer } from "./AutomaticNarrationAudioPlayer";
@@ -44,12 +44,12 @@ export default function PoiDetailScreen({
   ) {
     narrationLanguageCode = sourceNarrationLanguageCode;
   }
-  const { poi, errorMessage, isLoading } = usePublicPoi(poiId);
+  const { poi, errorMessage, isLoading } = useActivePoi(poiId);
   const {
     narration,
     errorMessage: narrationError,
     isLoading: isNarrationLoading,
-  } = usePublicPoiNarration(poiId, narrationLanguageCode);
+  } = usePublishedPoiNarration(poiId, narrationLanguageCode);
 
   if (isLoading) {
     return (

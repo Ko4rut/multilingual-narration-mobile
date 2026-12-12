@@ -29,9 +29,9 @@ const paths = [
   "src/features/offline/services/offline-packages.ts",
   "src/features/offline/services/sha256.ts",
   "src/features/offline/components/DeviceStorageCard.tsx",
-  "src/services/public-pois.api.ts",
+  "src/services/active-pois.api.ts",
   "src/services/backend-asset-url.ts",
-  "src/hooks/use-public-pois.ts",
+  "src/hooks/use-active-pois.ts",
   "src/features/settings/components/DemoApiSettings.tsx",
   "src/hooks/use-user-location.ts",
 ];

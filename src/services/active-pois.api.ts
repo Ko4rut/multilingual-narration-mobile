@@ -1,11 +1,11 @@
-/** API public dùng chung cho Explore và Map. */
+/** Tải POI ACTIVE từ Public POI API, dùng chung cho Explore, Map và POI Detail. */
 import { getApiBaseUrl, normalizeBackendAssetUrl } from "./api-base-url";
 import {
   getLocalNarrationWithLanguageFallback,
   getLocalPois,
 } from "@/features/offline/services/offline-packages";
 
-export type PublicPoi = {
+export type ActivePoi = {
   id: string;
   name: string;
   description: string;
@@ -18,7 +18,7 @@ export type PublicPoi = {
   triggerRadiusMeters: number;
 };
 
-export type PublicPoiNarration = {
+export type PublishedPoiNarration = {
   contentId: string;
   title: string;
   script: string;
@@ -29,8 +29,8 @@ export type PublicPoiNarration = {
   durationSeconds: number;
 };
 
-type PublicPoiPage = {
-  items: PublicPoi[];
+type ActivePoiPage = {
+  items: ActivePoi[];
   total: number;
 };
 
@@ -38,7 +38,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function mapPoi(rawPoi: unknown, apiBaseUrl: string): PublicPoi {
+function mapActivePoi(rawPoi: unknown, apiBaseUrl: string): ActivePoi {
   if (!isRecord(rawPoi)) {
     throw new Error("The POI response is invalid.");
   }
@@ -96,7 +96,7 @@ function mapPoi(rawPoi: unknown, apiBaseUrl: string): PublicPoi {
 function mapNarration(
   rawNarration: unknown,
   apiBaseUrl: string,
-): PublicPoiNarration {
+): PublishedPoiNarration {
   if (!isRecord(rawNarration) || !isRecord(rawNarration.audio)) {
     throw new Error("The published narration response is invalid.");
   }
@@ -134,7 +134,7 @@ async function requireOk(response: Response): Promise<void> {
   }
 }
 
-async function getOnlinePois(signal?: AbortSignal): Promise<PublicPoiPage> {
+async function getOnlineActivePois(signal?: AbortSignal): Promise<ActivePoiPage> {
   const apiBaseUrl = await getApiBaseUrl();
   const response = await fetch(apiBaseUrl + "/api/v1/pois?offset=0&limit=100", {
     signal,
@@ -147,31 +147,31 @@ async function getOnlinePois(signal?: AbortSignal): Promise<PublicPoiPage> {
     throw new Error("The POI list response is invalid.");
   }
 
-  const items: PublicPoi[] = [];
+  const items: ActivePoi[] = [];
   for (const item of body.items) {
-    items.push(mapPoi(item, apiBaseUrl));
+    items.push(mapActivePoi(item, apiBaseUrl));
   }
   return { items, total: body.total };
 }
 
-async function getOnlinePoi(
+async function getOnlineActivePoi(
   poiId: string,
   signal?: AbortSignal,
-): Promise<PublicPoi> {
+): Promise<ActivePoi> {
   const apiBaseUrl = await getApiBaseUrl();
   const response = await fetch(
     apiBaseUrl + "/api/v1/pois/" + encodeURIComponent(poiId),
     { signal },
   );
   await requireOk(response);
-  return mapPoi(await response.json(), apiBaseUrl);
+  return mapActivePoi(await response.json(), apiBaseUrl);
 }
 
-async function getOnlinePoiNarration(
+async function getOnlinePublishedPoiNarration(
   poiId: string,
   languageCode: string,
   signal?: AbortSignal,
-): Promise<PublicPoiNarration> {
+): Promise<PublishedPoiNarration> {
   const apiBaseUrl = await getApiBaseUrl();
   const query = new URLSearchParams({ language_code: languageCode });
   const response = await fetch(
@@ -222,16 +222,16 @@ async function withOfflineFallback<T>(signal: AbortSignal | undefined, online: (
   }
 }
 
-export async function getPublicPois(signal?: AbortSignal): Promise<PublicPoiPage> {
-  return withOfflineFallback(signal, getOnlinePois, async function local() {
+export async function getActivePois(signal?: AbortSignal): Promise<ActivePoiPage> {
+  return withOfflineFallback(signal, getOnlineActivePois, async function local() {
     const items = await getLocalPois(await getApiBaseUrl());
     if (items.length === 0) return null;
     return { items, total: items.length };
   });
 }
 
-export async function getPublicPoi(poiId: string, signal?: AbortSignal): Promise<PublicPoi> {
-  return withOfflineFallback(signal, function online(s) { return getOnlinePoi(poiId, s); }, async function local() {
+export async function getActivePoi(poiId: string, signal?: AbortSignal): Promise<ActivePoi> {
+  return withOfflineFallback(signal, function online(s) { return getOnlineActivePoi(poiId, s); }, async function local() {
     const pois = await getLocalPois(await getApiBaseUrl());
     for (const poi of pois) {
       if (poi.id === poiId) {
@@ -242,8 +242,8 @@ export async function getPublicPoi(poiId: string, signal?: AbortSignal): Promise
   });
 }
 
-export async function getPublicPoiNarration(poiId: string, languageCode: string, signal?: AbortSignal): Promise<PublicPoiNarration> {
-  return withOfflineFallback(signal, function online(s) { return getOnlinePoiNarration(poiId, languageCode, s); }, async function local() {
+export async function getPublishedPoiNarration(poiId: string, languageCode: string, signal?: AbortSignal): Promise<PublishedPoiNarration> {
+  return withOfflineFallback(signal, function online(s) { return getOnlinePublishedPoiNarration(poiId, languageCode, s); }, async function local() {
     return getLocalNarrationWithLanguageFallback(
       await getApiBaseUrl(),
       poiId,

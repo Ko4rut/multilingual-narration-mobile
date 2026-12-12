@@ -2,7 +2,7 @@
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { getApiBaseUrl, normalizeBackendAssetUrl } from "@/services/api-base-url";
-import type { PublicPoi, PublicPoiNarration } from "@/services/public-pois.api";
+import type { ActivePoi, PublishedPoiNarration } from "@/services/active-pois.api";
 import type { InstalledPackage, ManifestItem, PublishedPackage } from "../types/packages";
 import { parseManifest, parsePublishedPackage } from "./package-contract";
 import { Sha256 } from "./sha256";
@@ -230,7 +230,7 @@ async function localPackages(origin: string): Promise<InstalledPackage[]> {
   });
 }
 
-function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): PublicPoi {
+function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): ActivePoi {
   let imageUrl = "";
   if (item.image !== null) imageUrl = new File(p.directoryUri, imageName(index)).uri;
   const categories: string[] = [];
@@ -244,8 +244,8 @@ function mapLocalPoi(p: InstalledPackage, item: ManifestItem, index: number): Pu
     distanceMeters: null, qrCode: "", triggerRadiusMeters: Number(item.trigger_radius_meter) };
 }
 /** Một POI có thể nằm trong nhiều gói ngôn ngữ; chỉ hiển thị một lần. */
-export async function getLocalPois(origin: string): Promise<PublicPoi[]> {
-  const result = new Map<string, PublicPoi>();
+export async function getLocalPois(origin: string): Promise<ActivePoi[]> {
+  const result = new Map<string, ActivePoi>();
   for (const p of await localPackages(origin)) {
     for (let index = 0; index < p.manifest.items.length; index += 1) {
       const item = p.manifest.items[index];
@@ -257,7 +257,7 @@ export async function getLocalPois(origin: string): Promise<PublicPoi[]> {
   return Array.from(result.values());
 }
 /** Đọc narration đúng ngôn ngữ từ package đã tải. */
-export async function getLocalNarration(origin: string, poiId: string, languageCode: string): Promise<PublicPoiNarration | null> {
+export async function getLocalNarration(origin: string, poiId: string, languageCode: string): Promise<PublishedPoiNarration | null> {
   for (const p of await localPackages(origin)) {
     if (p.manifest.language_code.toLowerCase() !== languageCode.toLowerCase()) continue;
     let index = -1;
@@ -283,7 +283,7 @@ export async function getLocalNarrationWithLanguageFallback(
   origin: string,
   poiId: string,
   requestedLanguageCode: string,
-): Promise<PublicPoiNarration | null> {
+): Promise<PublishedPoiNarration | null> {
   const requested = requestedLanguageCode.trim().toLowerCase();
   const exactNarration = await getLocalNarration(origin, poiId, requested);
   if (exactNarration !== null) {
