@@ -13,11 +13,15 @@ import { useEffect, useState } from "react";
 export function useUserLocation(enabled = true) {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [permission, setPermission] = useState<Location.PermissionStatus | null>(null);
+  const [servicesEnabled, setServicesEnabled] = useState<boolean | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(function setupLocationTracking() {
     if (!enabled) {
       setLocation(null);
       setPermission(null);
+      setServicesEnabled(null);
+      setErrorMessage(null);
       return;
     }
     let active = true;
@@ -35,6 +39,7 @@ export function useUserLocation(enabled = true) {
     /** Xin quyền, kiểm tra dịch vụ GPS và bắt đầu watcher theo khoảng cách. */
     async function startTracking(): Promise<void> {
       try {
+        setErrorMessage(null);
         const permissionResult = await Location.requestForegroundPermissionsAsync();
 
         if (!active) {
@@ -47,9 +52,14 @@ export function useUserLocation(enabled = true) {
           return;
         }
 
-        const enabled = await Location.hasServicesEnabledAsync();
+        const locationServicesEnabled = await Location.hasServicesEnabledAsync();
 
-        if (!active || !enabled) {
+        if (!active) {
+          return;
+        }
+
+        setServicesEnabled(locationServicesEnabled);
+        if (!locationServicesEnabled) {
           return;
         }
 
@@ -87,6 +97,7 @@ export function useUserLocation(enabled = true) {
       } catch (cause) {
         if (active) {
           console.warn("Không thể khởi động theo dõi vị trí GPS.", cause);
+          setErrorMessage("Unable to start location tracking.");
         }
       }
     }
@@ -104,5 +115,5 @@ export function useUserLocation(enabled = true) {
     };
   }, [enabled]);
 
-  return { location, permission };
+  return { errorMessage, location, permission, servicesEnabled };
 }

@@ -1,7 +1,7 @@
 /** Ảnh bìa và nút quay lại của màn hình chi tiết POI. */
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
-import { EXPLORE_IMAGES } from "../constants/explore-assets";
+import { POI_DETAIL_IMAGES } from "../constants/poi-detail-assets";
 
 type PoiDetailHeroProps = {
   imageUrl: string;
@@ -30,7 +30,7 @@ export function PoiDetailHero({
         onPress={onBack}
         style={styles.backButton}
       >
-        <Image source={EXPLORE_IMAGES.back} style={styles.backButtonImage} />
+        <Image source={POI_DETAIL_IMAGES.back} style={styles.backButtonImage} />
       </Pressable>
     </View>
   );

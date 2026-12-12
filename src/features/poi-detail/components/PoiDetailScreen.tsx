@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { NarrationAudioPlayer } from "./NarrationAudioPlayer";
-import { QrAudioPlayer } from "@/features/qr-scan/components/QrAudioPlayer";
 import { useLanguagePreference } from "@/features/settings/context/LanguagePreferenceContext";
 import { useTheme } from "@/hooks/use-theme";
 import {
@@ -15,27 +14,42 @@ import {
 } from "@/hooks/use-public-pois";
 import { formatDistance } from "@/utils/format-distance";
 
+import { AutomaticNarrationAudioPlayer } from "./AutomaticNarrationAudioPlayer";
 import { PoiDetailHero } from "./PoiDetailHero";
+import { QrAudioPlayer } from "./QrAudioPlayer";
 
 type PoiDetailScreenProps = {
   poiId: string;
   sourceQrCode?: string;
+  sourceNarrationLanguageCode?: string;
+  sourceRequestedLanguageCode?: string;
+  isAutomaticNarration?: boolean;
   onBack(): void;
 };
 
 export default function PoiDetailScreen({
   poiId,
   sourceQrCode,
+  sourceNarrationLanguageCode,
+  sourceRequestedLanguageCode,
+  isAutomaticNarration = false,
   onBack,
 }: PoiDetailScreenProps) {
   const theme = useTheme();
   const { languageCode } = useLanguagePreference();
+  let narrationLanguageCode = languageCode;
+  if (
+    sourceQrCode !== undefined &&
+    sourceNarrationLanguageCode !== undefined
+  ) {
+    narrationLanguageCode = sourceNarrationLanguageCode;
+  }
   const { poi, errorMessage, isLoading } = usePublicPoi(poiId);
   const {
     narration,
     errorMessage: narrationError,
     isLoading: isNarrationLoading,
-  } = usePublicPoiNarration(poiId, languageCode);
+  } = usePublicPoiNarration(poiId, narrationLanguageCode);
 
   if (isLoading) {
     return (
@@ -125,11 +139,22 @@ export default function PoiDetailScreen({
       </View>
     );
   } else {
+    let requestedNarrationLanguageCode = narration.requestedLanguageCode;
+    if (
+      sourceQrCode !== undefined &&
+      sourceRequestedLanguageCode !== undefined
+    ) {
+      requestedNarrationLanguageCode = sourceRequestedLanguageCode;
+    }
+    const isFallback =
+      requestedNarrationLanguageCode.toLowerCase() !==
+      narration.languageCode.toLowerCase();
+
     let fallbackNotice: ReactNode = null;
-    if (narration.isFallback) {
+    if (isFallback) {
       fallbackNotice = (
         <ThemedText color="textSecondary" style={styles.fallbackNotice}>
-          The {narration.requestedLanguageCode} narration is unavailable.
+          The {requestedNarrationLanguageCode} narration is unavailable.
           Playing {narration.languageCode} instead.
         </ThemedText>
       );
@@ -142,6 +167,17 @@ export default function PoiDetailScreen({
         durationSeconds={narration.durationSeconds}
       />
     );
+    if (isAutomaticNarration) {
+      player = (
+        <AutomaticNarrationAudioPlayer
+          key={narration.contentId}
+          poiId={poi.id}
+          contentId={narration.contentId}
+          audioUrl={narration.audioUrl}
+          durationSeconds={narration.durationSeconds}
+        />
+      );
+    }
     if (sourceQrCode !== undefined) {
       player = (
         <QrAudioPlayer

@@ -1,12 +1,15 @@
 /** Tự động mở trang thuyết minh Explore khi thiết bị đi vào vùng trigger của POI. */
 import { useRouter } from "expo-router";
+import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 
 import { useUserLocation } from "@/hooks/use-user-location";
+import { AUTOMATIC_NARRATION_ROUTE_SOURCE } from "@/features/poi-detail/constants/poi-detail-route";
 import { getPublicPois, type PublicPoi } from "@/services/public-pois.api";
 import { calculateDistanceMeters } from "@/utils/geo-distance";
 
 import {
+  AUTOMATIC_NARRATION_ALERT_DURATION_MILLISECONDS,
   NARRATION_ENTRY_DEBOUNCE_MILLISECONDS,
   NARRATION_EXIT_HYSTERESIS_METERS,
   NARRATION_MAXIMUM_GPS_ACCURACY_METERS,
@@ -58,10 +61,16 @@ function findNearestEnteredPoi(
  * Theo dõi GPS trong foreground và điều hướng tới player khi vào vùng.
  * POI chỉ kích hoạt lại sau khi thiết bị đã ra ngoài vùng có hysteresis.
  */
-export function useAutomaticNarrationTrigger(enabled: boolean): void {
+export function useAutomaticNarrationTrigger(enabled: boolean): string | null {
   const router = useRouter();
-  const { location } = useUserLocation(enabled);
+  const {
+    errorMessage: locationErrorMessage,
+    location,
+    permission,
+    servicesEnabled,
+  } = useUserLocation(enabled);
   const [pois, setPois] = useState<PublicPoi[]>([]);
+  const [poiErrorMessage, setPoiErrorMessage] = useState<string | null>(null);
   const previousInsideRef = useRef<Set<string>>(new Set());
   const pendingTriggerRef = useRef<PendingTrigger | null>(null);
   const cooldownByPoiRef = useRef<Map<string, number>>(new Map());
@@ -76,11 +85,15 @@ export function useAutomaticNarrationTrigger(enabled: boolean): void {
       .then(function storePois(page) {
         if (!controller.signal.aborted) {
           setPois(page.items);
+          setPoiErrorMessage(null);
         }
       })
       .catch(function reportTriggerLoadFailure(cause: unknown) {
         if (!controller.signal.aborted) {
           console.warn("Unable to prepare automatic narration triggers.", cause);
+          setPoiErrorMessage(
+            "Automatic narration is unavailable. Check your connection or download an offline package.",
+          );
         }
       });
 
@@ -97,6 +110,20 @@ export function useAutomaticNarrationTrigger(enabled: boolean): void {
       }
     };
   }, []);
+
+  useEffect(function dismissPoiErrorAfterDelay() {
+    if (poiErrorMessage === null) {
+      return;
+    }
+
+    const timeout = setTimeout(function dismissPoiError() {
+      setPoiErrorMessage(null);
+    }, AUTOMATIC_NARRATION_ALERT_DURATION_MILLISECONDS);
+
+    return function cancelPoiErrorDismissal() {
+      clearTimeout(timeout);
+    };
+  }, [poiErrorMessage]);
 
   useEffect(function cancelPendingTriggerWhenDisabled() {
     if (enabled) {
@@ -172,10 +199,30 @@ export function useAutomaticNarrationTrigger(enabled: boolean): void {
       );
       router.push({
         pathname: "/poi/[id]",
-        params: { id: poiId },
+        params: {
+          id: poiId,
+          narrationSource: AUTOMATIC_NARRATION_ROUTE_SOURCE,
+        },
       });
     }, NARRATION_ENTRY_DEBOUNCE_MILLISECONDS);
 
     pendingTriggerRef.current = { poiId, timeout };
   }, [enabled, location, pois, router]);
+
+  if (!enabled) {
+    return null;
+  }
+  if (
+    permission !== null &&
+    permission !== Location.PermissionStatus.GRANTED
+  ) {
+    return "Allow location access to use automatic narration.";
+  }
+  if (servicesEnabled === false) {
+    return "Turn on device location to use automatic narration.";
+  }
+  if (locationErrorMessage !== null) {
+    return locationErrorMessage;
+  }
+  return poiErrorMessage;
 }

@@ -6,9 +6,10 @@
 - `components/QrScanViewfinder.tsx`: CameraView; giữ nguyên logic scanner/animation.
 - `hooks/useQrScan.ts`: xin quyền camera, khóa quét lặp và mở khóa khi quét lại.
 - `hooks/useQrResolution.ts`: gọi service, quản lý request/AbortController và React state.
-- `../explore/hooks/useAudioPlayback.ts`: hook phát audio thuộc Explore và được QR tái sử dụng.
-- `../explore/components/NarrationAudioPlayer.tsx`: UI player MP3 của Explore, gồm loading/error, pause/resume/replay và thời gian.
-- `components/QrAudioPlayer.tsx`: wrapper bổ sung listening analytics riêng cho lượt quét QR.
+- `../poi-detail/hooks/useAudioPlayback.ts`: hook phát audio thuộc POI Detail và được QR tái sử dụng.
+- `../poi-detail/components/NarrationAudioPlayer.tsx`: UI player MP3 của POI Detail, gồm loading/error, pause/resume/replay và thời gian.
+- `../poi-detail/components/QrAudioPlayer.tsx`: wrapper POI Detail bổ sung listening analytics riêng cho lượt quét QR.
+- `../poi-detail/services/qr-listening.api.ts`: gửi listening event sau khi audio từ lượt quét QR thực sự bắt đầu phát.
 - `services/qr-scan.api.ts`: gửi request HTTP, kiểm tra JSON, chuẩn hóa audio URL.
 - `types/qr-scan.types.ts`: request/response từ backend và type cho UI.
 
@@ -42,7 +43,7 @@ Khi backend dev trả `audio_url` ở `http://localhost:8000`, service sẽ thay
 
 - QR `HAN-VAN-MIEU` của một POI đang `ACTIVE`: trả audio published.
 - QR không tồn tại: hiển thị lỗi và nút quét lại.
-- Không có mạng: hiển thị lỗi, không khóa camera vĩnh viễn.
+- Không có mạng: resolve POI và narration từ package offline đúng API origin; dùng chung quy tắc với Explore/Auto Narration, ưu tiên ngôn ngữ đang chọn rồi English.
 - Quét cùng QR nhiều lần khi request đang xử lý: chỉ gửi một request.
 - Đóng màn hình khi request đang chạy: hủy request và không set state sau unmount.
 - Mã ngôn ngữ test hiện mặc định `en`, phù hợp với nội dung Văn Miếu đã publish.

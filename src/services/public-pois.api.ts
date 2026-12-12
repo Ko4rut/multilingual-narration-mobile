@@ -1,6 +1,9 @@
 /** API public dùng chung cho Explore và Map. */
 import { getApiBaseUrl, normalizeBackendAssetUrl } from "./api-base-url";
-import { getLocalPois, getLocalNarration } from "@/features/offline/services/offline-packages";
+import {
+  getLocalNarrationWithLanguageFallback,
+  getLocalPois,
+} from "@/features/offline/services/offline-packages";
 
 export type PublicPoi = {
   id: string;
@@ -241,6 +244,10 @@ export async function getPublicPoi(poiId: string, signal?: AbortSignal): Promise
 
 export async function getPublicPoiNarration(poiId: string, languageCode: string, signal?: AbortSignal): Promise<PublicPoiNarration> {
   return withOfflineFallback(signal, function online(s) { return getOnlinePoiNarration(poiId, languageCode, s); }, async function local() {
-    return getLocalNarration(await getApiBaseUrl(), poiId, languageCode);
+    return getLocalNarrationWithLanguageFallback(
+      await getApiBaseUrl(),
+      poiId,
+      languageCode,
+    );
   });
 }

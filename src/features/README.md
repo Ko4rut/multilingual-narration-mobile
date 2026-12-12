@@ -27,9 +27,11 @@ hoa thường.
 
 ## Các feature hiện tại
 
-- `explore`: duyệt danh sách địa điểm và xem nội dung chi tiết.
+- `explore`: duyệt danh sách địa điểm và tự động phát hiện POI theo vị trí.
 - `map`: vị trí người dùng, MapLibre, camera control và danh sách POI trên map.
 - `offline`: dung lượng thiết bị và các gói nội dung dùng ngoại tuyến.
+- `poi-detail`: tải, hiển thị và phát narration của một POI từ Explore, Map,
+  QR Scan hoặc Auto Narration.
 - `qr-scan`: quyền camera, quét QR và animation viewfinder.
 - `settings`: tùy chọn ngôn ngữ, âm thanh, giao diện và thông tin ứng dụng.
 - `startup`: preload font/ảnh và giao diện splash trong React.
