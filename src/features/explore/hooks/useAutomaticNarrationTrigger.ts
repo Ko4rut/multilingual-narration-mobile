@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useUserLocation } from "@/hooks/use-user-location";
 import { AUTOMATIC_NARRATION_ROUTE_SOURCE } from "@/features/poi-detail/constants/poi-detail-route";
-import { getPublicPois, type PublicPoi } from "@/services/public-pois.api";
+import { getActivePois, type ActivePoi } from "@/services/active-pois.api";
 import { calculateDistanceMeters } from "@/utils/geo-distance";
 
 import {
@@ -23,13 +23,13 @@ type PendingTrigger = {
 
 /** Chọn POI mới đi vào gần nhất và bỏ qua các POI vẫn đang ở trong vùng. */
 function findNearestEnteredPoi(
-  pois: PublicPoi[],
+  pois: ActivePoi[],
   latitude: number,
   longitude: number,
   previousInside: Set<string>,
   nextInside: Set<string>,
-): PublicPoi | null {
-  let nearest: PublicPoi | null = null;
+): ActivePoi | null {
+  let nearest: ActivePoi | null = null;
   let nearestDistance = Number.POSITIVE_INFINITY;
 
   for (const poi of pois) {
@@ -69,7 +69,7 @@ export function useAutomaticNarrationTrigger(enabled: boolean): string | null {
     permission,
     servicesEnabled,
   } = useUserLocation(enabled);
-  const [pois, setPois] = useState<PublicPoi[]>([]);
+  const [pois, setPois] = useState<ActivePoi[]>([]);
   const [poiErrorMessage, setPoiErrorMessage] = useState<string | null>(null);
   const previousInsideRef = useRef<Set<string>>(new Set());
   const pendingTriggerRef = useRef<PendingTrigger | null>(null);
@@ -81,7 +81,7 @@ export function useAutomaticNarrationTrigger(enabled: boolean): string | null {
     }
     const controller = new AbortController();
 
-    void getPublicPois(controller.signal)
+    void getActivePois(controller.signal)
       .then(function storePois(page) {
         if (!controller.signal.aborted) {
           setPois(page.items);

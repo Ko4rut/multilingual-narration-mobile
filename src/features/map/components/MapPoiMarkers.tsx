@@ -1,4 +1,4 @@
-/** Hiển thị các POI public trên bản đồ theo tọa độ API. */
+/** Hiển thị các POI ACTIVE trên bản đồ theo tọa độ API. */
 import { GeoJSONSource, Layer, Marker } from "@maplibre/maplibre-react-native";
 import { Image } from "expo-image";
 import type { Feature, FeatureCollection, Polygon, Position } from "geojson";

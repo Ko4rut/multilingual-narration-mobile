@@ -1,19 +1,19 @@
-/** Tải danh sách POI public và tính khoảng cách từ vị trí thiết bị. */
+/** Tải danh sách POI ACTIVE và tính khoảng cách từ vị trí thiết bị. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
 
 import {
-  getPublicPoi,
-  getPublicPoiNarration,
-  getPublicPois,
-  type PublicPoi,
-  type PublicPoiNarration,
-} from "@/services/public-pois.api";
+  getActivePoi,
+  getPublishedPoiNarration,
+  getActivePois,
+  type ActivePoi,
+  type PublishedPoiNarration,
+} from "@/services/active-pois.api";
 import { calculateDistanceMeters } from "@/utils/geo-distance";
 
 type Coordinate = { latitude: number; longitude: number } | null;
 
-function calculatePoiDistance(from: Coordinate, poi: PublicPoi): number | null {
+function calculatePoiDistance(from: Coordinate, poi: ActivePoi): number | null {
   if (from === null) {
     return null;
   }
@@ -24,7 +24,7 @@ function calculatePoiDistance(from: Coordinate, poi: PublicPoi): number | null {
  * Đưa POI gần người dùng lên trước; POI chưa có khoảng cách nằm cuối.
  * Khi hai POI có cùng khoảng cách, tên được dùng để giữ thứ tự ổn định.
  */
-function compareByNearest(first: PublicPoi, second: PublicPoi): number {
+function compareByNearest(first: ActivePoi, second: ActivePoi): number {
   if (first.distanceMeters === null && second.distanceMeters === null) {
     return first.name.localeCompare(second.name, "en");
   }
@@ -40,8 +40,8 @@ function compareByNearest(first: PublicPoi, second: PublicPoi): number {
   return first.distanceMeters - second.distanceMeters;
 }
 
-export function usePublicPois(currentLocation: Coordinate) {
-  const [pois, setPois] = useState<PublicPoi[]>([]);
+export function useActivePois(currentLocation: Coordinate) {
+  const [pois, setPois] = useState<ActivePoi[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [requestVersion, setRequestVersion] = useState(0);
@@ -57,7 +57,7 @@ export function usePublicPois(currentLocation: Coordinate) {
     setIsLoading(true);
     setErrorMessage(null);
 
-    void getPublicPois(controller.signal)
+    void getActivePois(controller.signal)
       .then(function applyPois(page) {
         if (!controller.signal.aborted) setPois(page.items);
       })
@@ -84,7 +84,7 @@ export function usePublicPois(currentLocation: Coordinate) {
 
   // Tính và sắp xếp theo GPS hiện tại, không gọi lại API khi tọa độ thay đổi.
   const poisWithDistance = useMemo(function calculateDistances() {
-    const result: PublicPoi[] = [];
+    const result: ActivePoi[] = [];
     for (const poi of pois) {
       result.push({ ...poi, distanceMeters: calculatePoiDistance(currentLocation, poi) });
     }
@@ -94,9 +94,9 @@ export function usePublicPois(currentLocation: Coordinate) {
   return { pois: poisWithDistance, errorMessage, isLoading, reload };
 }
 
-/** Tải một POI public cho màn hình chi tiết. */
-export function usePublicPoi(poiId: string) {
-  const [poi, setPoi] = useState<PublicPoi | null>(null);
+/** Tải một POI ACTIVE cho màn hình chi tiết. */
+export function useActivePoi(poiId: string) {
+  const [poi, setPoi] = useState<ActivePoi | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -106,7 +106,7 @@ export function usePublicPoi(poiId: string) {
     setErrorMessage(null);
     setIsLoading(true);
 
-    void getPublicPoi(poiId, controller.signal)
+    void getActivePoi(poiId, controller.signal)
       .then(function applyPoi(value) { if (!controller.signal.aborted) setPoi(value); })
       .catch(function handlePoiError(cause: unknown) {
         if (!controller.signal.aborted) {
@@ -132,8 +132,8 @@ export function usePublicPoi(poiId: string) {
 }
 
 /** Tải narration đã publish theo ngôn ngữ đang chọn trong Settings. */
-export function usePublicPoiNarration(poiId: string, languageCode: string) {
-  const [narration, setNarration] = useState<PublicPoiNarration | null>(null);
+export function usePublishedPoiNarration(poiId: string, languageCode: string) {
+  const [narration, setNarration] = useState<PublishedPoiNarration | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -143,7 +143,7 @@ export function usePublicPoiNarration(poiId: string, languageCode: string) {
     setErrorMessage(null);
     setIsLoading(true);
 
-    void getPublicPoiNarration(poiId, languageCode, controller.signal)
+    void getPublishedPoiNarration(poiId, languageCode, controller.signal)
       .then(function applyNarration(value) { if (!controller.signal.aborted) setNarration(value); })
       .catch(function handleNarrationError(cause: unknown) {
         if (!controller.signal.aborted) {

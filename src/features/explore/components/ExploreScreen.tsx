@@ -15,7 +15,7 @@ import {
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useTheme } from "@/hooks/use-theme";
-import { usePublicPois } from "@/hooks/use-public-pois";
+import { useActivePois } from "@/hooks/use-active-pois";
 import { useUserLocation } from "@/hooks/use-user-location";
 
 import { EXPLORE_IMAGES } from "../constants/explore-assets";
@@ -31,7 +31,7 @@ export default function ExploreScreen() {
   if (location !== null) {
     currentLocation = { latitude: location.coords.latitude, longitude: location.coords.longitude };
   }
-  const { pois, errorMessage, isLoading, reload } = usePublicPois(currentLocation);
+  const { pois, errorMessage, isLoading, reload } = useActivePois(currentLocation);
   const filteredPois = useMemo(function filterPois() {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase("en");
 
