@@ -58,7 +58,7 @@ function createResolver({
     assert.ok(dependencies.has(specifier), `Unexpected resolver import: ${specifier}`);
     return dependencies.get(specifier);
   }, fetchApi);
-  return { resolveQrAudio: exports.resolveQrAudio, fetchApi };
+  return { resolveQrAudio: exports.resolveQrAudio, fetchApi, getApiBaseUrl };
 }
 
 test("QR resolve posts trimmed QR and lowercase language to the public endpoint", async () => {
@@ -75,4 +75,24 @@ test("QR resolve posts trimmed QR and lowercase language to the public endpoint"
   assert.equal(options.method, "POST");
   assert.deepEqual(options.headers, { "Content-Type": "application/json" });
   assert.deepEqual(JSON.parse(options.body), qrRequest);
+});
+
+test("QR resolve rejects an empty QR or invalid language before network setup", async () => {
+  const { resolveQrAudio, fetchApi, getApiBaseUrl } = createResolver();
+  const { signal } = new AbortController();
+
+  await assert.rejects(
+    resolveQrAudio({ ...qrRequest, qr_code: " \t " }, signal),
+    /Camera chưa nhận được nội dung mã QR/,
+  );
+
+  for (const language_code of ["v", "v1", "vier"]) {
+    await assert.rejects(
+      resolveQrAudio({ ...qrRequest, language_code }, signal),
+      /Mã ngôn ngữ phải gồm 2 hoặc 3 chữ cái/,
+    );
+  }
+
+  assert.equal(getApiBaseUrl.mock.callCount(), 0);
+  assert.equal(fetchApi.mock.callCount(), 0);
 });
