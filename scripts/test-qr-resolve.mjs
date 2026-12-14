@@ -44,14 +44,18 @@ const { outputText } = ts.transpileModule(readFileSync(sourcePath, "utf8"), {
     target: ts.ScriptTarget.ES2022,
   },
 });
-const loadQrService = compileFunction(outputText, ["exports", "require", "fetch"], {
-  filename: fileURLToPath(sourcePath),
-});
+const loadQrService = compileFunction(
+  outputText,
+  ["exports", "require", "fetch", "setTimeout", "clearTimeout"],
+  { filename: fileURLToPath(sourcePath) },
+);
 
 function createResolver({
   fetchResponse = async () => Response.json(onlineResponse),
   localPois = [],
   localNarration = null,
+  scheduleTimeout = setTimeout,
+  cancelTimeout = clearTimeout,
 } = {}) {
   const fetchApi = mock.fn(fetchResponse);
   const getApiBaseUrl = mock.fn(async () => apiBaseUrl);
@@ -68,7 +72,7 @@ function createResolver({
   loadQrService(exports, function requireDependency(specifier) {
     assert.ok(dependencies.has(specifier), `Unexpected resolver import: ${specifier}`);
     return dependencies.get(specifier);
-  }, fetchApi);
+  }, fetchApi, scheduleTimeout, cancelTimeout);
   return {
     resolveQrAudio: exports.resolveQrAudio,
     fetchApi,
@@ -203,5 +207,43 @@ test("QR resolve reads cached audio when an active POI lacks published online au
     [[apiBaseUrl, poiId, "vi"]],
   );
   assert.equal(audio.contentId, cachedNarration.contentId);
+  assert.equal(audio.audioUrl, cachedNarration.audioUrl);
+});
+
+test("QR resolve uses the offline cache after a network failure", async () => {
+  const { resolveQrAudio, getLocalPois } = createResolver({
+    fetchResponse: async () => { throw new TypeError("Network request failed"); },
+    localPois: [localPoi],
+    localNarration: cachedNarration,
+  });
+
+  const audio = await resolveQrAudio(qrRequest, new AbortController().signal);
+
+  assert.equal(getLocalPois.mock.callCount(), 1);
+  assert.equal(audio.audioUrl, cachedNarration.audioUrl);
+});
+
+test("QR resolve aborts a timed-out fetch and uses the offline cache", async () => {
+  const timeoutHandle = Symbol("timeout handle");
+  const scheduleTimeout = mock.fn(() => timeoutHandle);
+  const cancelTimeout = mock.fn();
+  const { resolveQrAudio } = createResolver({
+    fetchResponse: (_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      const [expire] = scheduleTimeout.mock.calls[0].arguments;
+      expire();
+    }),
+    localPois: [localPoi],
+    localNarration: cachedNarration,
+    scheduleTimeout,
+    cancelTimeout,
+  });
+
+  const audio = await resolveQrAudio(qrRequest, new AbortController().signal);
+
+  assert.equal(scheduleTimeout.mock.callCount(), 1);
+  assert.equal(scheduleTimeout.mock.calls[0].arguments[1], 15_000);
+  assert.equal(cancelTimeout.mock.callCount(), 1);
+  assert.deepEqual(cancelTimeout.mock.calls[0].arguments, [timeoutHandle]);
   assert.equal(audio.audioUrl, cachedNarration.audioUrl);
 });
