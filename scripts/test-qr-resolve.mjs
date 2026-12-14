@@ -247,3 +247,29 @@ test("QR resolve aborts a timed-out fetch and uses the offline cache", async () 
   assert.deepEqual(cancelTimeout.mock.calls[0].arguments, [timeoutHandle]);
   assert.equal(audio.audioUrl, cachedNarration.audioUrl);
 });
+
+test("QR resolve reports when the offline package has no matching POI", async () => {
+  const { resolveQrAudio, getLocalNarrationWithLanguageFallback } = createResolver({
+    fetchResponse: async () => new Response(null, { status: 503 }),
+    localPois: [{ id: "poi-010126-e5f6a7b8", name: "Another POI" }],
+  });
+
+  await assert.rejects(
+    resolveQrAudio(qrRequest, new AbortController().signal),
+    /POI này chưa có trong gói offline/,
+  );
+  assert.equal(getLocalNarrationWithLanguageFallback.mock.callCount(), 0);
+});
+
+test("QR resolve reports when the offline POI has no suitable narration", async () => {
+  const { resolveQrAudio, getLocalNarrationWithLanguageFallback } = createResolver({
+    fetchResponse: async () => new Response(null, { status: 503 }),
+    localPois: [localPoi],
+  });
+
+  await assert.rejects(
+    resolveQrAudio(qrRequest, new AbortController().signal),
+    /chưa tải narration offline phù hợp/,
+  );
+  assert.equal(getLocalNarrationWithLanguageFallback.mock.callCount(), 1);
+});
