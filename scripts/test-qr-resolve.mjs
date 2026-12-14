@@ -316,3 +316,26 @@ test("QR resolve asks the cache for the selected language and preserves its fall
   assert.equal(audio.requestedLanguageCode, "ko");
   assert.equal(audio.isFallback, true);
 });
+
+test("QR resolve aborts the online request without reading the cache on caller cancellation", async () => {
+  const caller = new AbortController();
+  let fetchAbortReason;
+  const { resolveQrAudio, fetchApi, getLocalPois } = createResolver({
+    fetchResponse: (_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        fetchAbortReason = signal.reason;
+        reject(fetchAbortReason);
+      }, { once: true });
+      caller.abort();
+    }),
+    localPois: [localPoi],
+    localNarration: cachedNarration,
+  });
+
+  await assert.rejects(
+    resolveQrAudio(qrRequest, caller.signal),
+    (error) => error === fetchAbortReason && error.name === "AbortError",
+  );
+  assert.equal(fetchApi.mock.callCount(), 1);
+  assert.equal(getLocalPois.mock.callCount(), 0);
+});
