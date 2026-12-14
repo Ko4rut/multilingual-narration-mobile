@@ -273,3 +273,46 @@ test("QR resolve reports when the offline POI has no suitable narration", async 
   );
   assert.equal(getLocalNarrationWithLanguageFallback.mock.callCount(), 1);
 });
+
+test("QR resolve preserves the requested and played languages from the online response", async () => {
+  const { resolveQrAudio } = createResolver({
+    fetchResponse: async () => Response.json({
+      ...onlineResponse,
+      narration: {
+        ...onlineResponse.narration,
+        language_code: "en",
+        requested_language_code: "ko",
+        is_fallback: true,
+      },
+    }),
+  });
+
+  const audio = await resolveQrAudio(
+    { ...qrRequest, language_code: "ko" },
+    new AbortController().signal,
+  );
+
+  assert.equal(audio.languageCode, "en");
+  assert.equal(audio.requestedLanguageCode, "ko");
+  assert.equal(audio.isFallback, true);
+});
+
+test("QR resolve asks the cache for the selected language and preserves its fallback", async () => {
+  const { resolveQrAudio, getLocalNarrationWithLanguageFallback } = createResolver({
+    fetchResponse: async () => new Response(null, { status: 503 }),
+    localPois: [localPoi],
+    localNarration: { ...cachedNarration, languageCode: "en", isFallback: true },
+  });
+
+  const audio = await resolveQrAudio(
+    { ...qrRequest, language_code: " KO " },
+    new AbortController().signal,
+  );
+
+  assert.deepEqual(getLocalNarrationWithLanguageFallback.mock.calls[0].arguments, [
+    apiBaseUrl, poiId, "ko",
+  ]);
+  assert.equal(audio.languageCode, "en");
+  assert.equal(audio.requestedLanguageCode, "ko");
+  assert.equal(audio.isFallback, true);
+});
