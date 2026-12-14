@@ -41,6 +41,12 @@ Khi backend dev trả `audio_url` ở `http://localhost:8000`, service sẽ thay
 
 ### Kịch bản kiểm thử
 
+Chạy kiểm thử service QR từ thư mục gốc với Node.js 24 và dependencies đã cài.
+
+```bash
+node --test scripts/test-qr-resolve.mjs
+```
+
 - Quét mã QR tải từ Web Admin cho một POI đang `ACTIVE` có audio published.
 - QR không tồn tại: hiển thị lỗi và nút quét lại.
 - Không có mạng: resolve POI và narration từ package offline đúng API origin; dùng chung quy tắc với Explore/Auto Narration, ưu tiên ngôn ngữ đang chọn rồi English.

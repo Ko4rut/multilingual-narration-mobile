@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { mock, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { compileFunction } from "node:vm";
+import ts from "typescript";
+
+import { normalizeBackendAssetUrl } from "../src/services/backend-asset-url.ts";
+
+const apiBaseUrl = "https://narration.example.test";
+const poiId = "poi-010126-a1b2c3d4";
+const qrCode = `mnr://pois/${poiId}`;
+const qrRequest = { qr_code: qrCode, language_code: "vi" };
+const onlineResponse = {
+  poi: { id: poiId, poi_name: "Văn Miếu", poi_status: "ACTIVE" },
+  narration: {
+    content_id: "content-vi",
+    narration_title: "Giới thiệu Văn Miếu",
+    language_code: "vi",
+    requested_language_code: "vi",
+    is_fallback: false,
+    audio: {
+      audio_url: "http://localhost:8000/api/v1/assets/audio/van-mieu.mp3",
+      audio_duration_sec: 60,
+      audio_source_type: "RECORD",
+    },
+  },
+};
+
+// Load the real resolver in Node with substitutes for the Expo-backed imports.
+const sourcePath = new URL("../src/features/qr-scan/services/qr-scan.api.ts", import.meta.url);
+const { outputText } = ts.transpileModule(readFileSync(sourcePath, "utf8"), {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+  },
+});
+const loadQrService = compileFunction(outputText, ["exports", "require", "fetch"], {
+  filename: fileURLToPath(sourcePath),
+});
+
+function createResolver({
+  fetchResponse = async () => Response.json(onlineResponse),
+} = {}) {
+  const fetchApi = mock.fn(fetchResponse);
+  const getApiBaseUrl = mock.fn(async () => apiBaseUrl);
+  const getLocalPois = mock.fn(async () => []);
+  const getLocalNarrationWithLanguageFallback = mock.fn(async () => null);
+  const dependencies = new Map([
+    ["@/services/api-base-url", { getApiBaseUrl, normalizeBackendAssetUrl }],
+    [
+      "@/features/offline/services/offline-packages",
+      { getLocalPois, getLocalNarrationWithLanguageFallback },
+    ],
+  ]);
+  const exports = {};
+  loadQrService(exports, function requireDependency(specifier) {
+    assert.ok(dependencies.has(specifier), `Unexpected resolver import: ${specifier}`);
+    return dependencies.get(specifier);
+  }, fetchApi);
+  return { resolveQrAudio: exports.resolveQrAudio, fetchApi };
+}
+
+test("QR resolve posts trimmed QR and lowercase language to the public endpoint", async () => {
+  const { resolveQrAudio, fetchApi } = createResolver();
+
+  await resolveQrAudio(
+    { qr_code: `  ${qrCode}  `, language_code: " VI " },
+    new AbortController().signal,
+  );
+
+  assert.equal(fetchApi.mock.callCount(), 1);
+  const [url, options] = fetchApi.mock.calls[0].arguments;
+  assert.equal(url, `${apiBaseUrl}/api/v1/pois/qr/resolve`);
+  assert.equal(options.method, "POST");
+  assert.deepEqual(options.headers, { "Content-Type": "application/json" });
+  assert.deepEqual(JSON.parse(options.body), qrRequest);
+});
