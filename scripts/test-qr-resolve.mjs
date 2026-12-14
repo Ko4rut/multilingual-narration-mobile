@@ -11,6 +11,15 @@ const apiBaseUrl = "https://narration.example.test";
 const poiId = "poi-010126-a1b2c3d4";
 const qrCode = `mnr://pois/${poiId}`;
 const qrRequest = { qr_code: qrCode, language_code: "vi" };
+const localPoi = { id: poiId, name: "Văn Miếu" };
+const cachedNarration = {
+  contentId: "cached-content-vi",
+  title: "Giới thiệu Văn Miếu đã tải",
+  languageCode: "vi",
+  isFallback: false,
+  audioUrl: "file:///offline/van-mieu-vi.mp3",
+  durationSeconds: 58,
+};
 const onlineResponse = {
   poi: { id: poiId, poi_name: "Văn Miếu", poi_status: "ACTIVE" },
   narration: {
@@ -42,11 +51,12 @@ const loadQrService = compileFunction(outputText, ["exports", "require", "fetch"
 function createResolver({
   fetchResponse = async () => Response.json(onlineResponse),
   localPois = [],
+  localNarration = null,
 } = {}) {
   const fetchApi = mock.fn(fetchResponse);
   const getApiBaseUrl = mock.fn(async () => apiBaseUrl);
   const getLocalPois = mock.fn(async () => localPois);
-  const getLocalNarrationWithLanguageFallback = mock.fn(async () => null);
+  const getLocalNarrationWithLanguageFallback = mock.fn(async () => localNarration);
   const dependencies = new Map([
     ["@/services/api-base-url", { getApiBaseUrl, normalizeBackendAssetUrl }],
     [
@@ -59,7 +69,13 @@ function createResolver({
     assert.ok(dependencies.has(specifier), `Unexpected resolver import: ${specifier}`);
     return dependencies.get(specifier);
   }, fetchApi);
-  return { resolveQrAudio: exports.resolveQrAudio, fetchApi, getApiBaseUrl, getLocalPois };
+  return {
+    resolveQrAudio: exports.resolveQrAudio,
+    fetchApi,
+    getApiBaseUrl,
+    getLocalPois,
+    getLocalNarrationWithLanguageFallback,
+  };
 }
 
 test("QR resolve posts trimmed QR and lowercase language to the public endpoint", async () => {
@@ -161,10 +177,31 @@ test("QR resolve does not read the offline cache for an invalid QR or inactive P
   for (const { status, detail, message } of cases) {
     const { resolveQrAudio, getLocalPois } = createResolver({
       fetchResponse: async () => Response.json({ detail }, { status }),
-      localPois: [{ id: poiId, name: "Văn Miếu" }],
+      localPois: [localPoi],
     });
 
     await assert.rejects(resolveQrAudio(qrRequest, new AbortController().signal), message);
     assert.equal(getLocalPois.mock.callCount(), 0);
   }
+});
+
+test("QR resolve reads cached audio when an active POI lacks published online audio", async () => {
+  const { resolveQrAudio, getLocalPois, getLocalNarrationWithLanguageFallback } = createResolver({
+    fetchResponse: async () => Response.json(
+      { detail: "No published narration with usable audio is available" },
+      { status: 404 },
+    ),
+    localPois: [localPoi],
+    localNarration: cachedNarration,
+  });
+
+  const audio = await resolveQrAudio(qrRequest, new AbortController().signal);
+
+  assert.deepEqual(getLocalPois.mock.calls.map(({ arguments: args }) => args), [[apiBaseUrl]]);
+  assert.deepEqual(
+    getLocalNarrationWithLanguageFallback.mock.calls.map(({ arguments: args }) => args),
+    [[apiBaseUrl, poiId, "vi"]],
+  );
+  assert.equal(audio.contentId, cachedNarration.contentId);
+  assert.equal(audio.audioUrl, cachedNarration.audioUrl);
 });
