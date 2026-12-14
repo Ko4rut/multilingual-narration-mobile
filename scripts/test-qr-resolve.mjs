@@ -41,10 +41,11 @@ const loadQrService = compileFunction(outputText, ["exports", "require", "fetch"
 
 function createResolver({
   fetchResponse = async () => Response.json(onlineResponse),
+  localPois = [],
 } = {}) {
   const fetchApi = mock.fn(fetchResponse);
   const getApiBaseUrl = mock.fn(async () => apiBaseUrl);
-  const getLocalPois = mock.fn(async () => []);
+  const getLocalPois = mock.fn(async () => localPois);
   const getLocalNarrationWithLanguageFallback = mock.fn(async () => null);
   const dependencies = new Map([
     ["@/services/api-base-url", { getApiBaseUrl, normalizeBackendAssetUrl }],
@@ -58,7 +59,7 @@ function createResolver({
     assert.ok(dependencies.has(specifier), `Unexpected resolver import: ${specifier}`);
     return dependencies.get(specifier);
   }, fetchApi);
-  return { resolveQrAudio: exports.resolveQrAudio, fetchApi, getApiBaseUrl };
+  return { resolveQrAudio: exports.resolveQrAudio, fetchApi, getApiBaseUrl, getLocalPois };
 }
 
 test("QR resolve posts trimmed QR and lowercase language to the public endpoint", async () => {
@@ -148,5 +149,22 @@ test("QR resolve rejects audio durations that are negative or not numeric", asyn
     });
 
     await assert.rejects(resolveQrAudio(qrRequest, new AbortController().signal), message);
+  }
+});
+
+test("QR resolve does not read the offline cache for an invalid QR or inactive POI", async () => {
+  const cases = [
+    { status: 422, detail: "Invalid POI QR code", message: /Mã QR không hợp lệ/ },
+    { status: 404, detail: "Active POI not found", message: /Không tìm thấy POI đang hoạt động/ },
+  ];
+
+  for (const { status, detail, message } of cases) {
+    const { resolveQrAudio, getLocalPois } = createResolver({
+      fetchResponse: async () => Response.json({ detail }, { status }),
+      localPois: [{ id: poiId, name: "Văn Miếu" }],
+    });
+
+    await assert.rejects(resolveQrAudio(qrRequest, new AbortController().signal), message);
+    assert.equal(getLocalPois.mock.callCount(), 0);
   }
 });
