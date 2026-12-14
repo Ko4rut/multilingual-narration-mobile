@@ -15,9 +15,9 @@
 
 ## Luồng
 
-1. Camera đọc nội dung QR, ví dụ `HAN-VAN-MIEU`.
+1. Camera đọc nội dung QR, ví dụ định dạng `mnr://pois/poi-010126-a1b2c3d4`.
 2. `useQrScan` khóa scanner và chuyển chuỗi QR tới `useQrResolution`.
-3. Service gọi `POST /api/v1/pois/qr/resolve` với `qr_code`, `language_code`.
+3. Service gọi `POST /api/v1/pois/qr/resolve` với `qr_code` và `language_code` đang chọn trên Mobile.
 4. Backend tìm POI đang `ACTIVE`, narration `PUBLISHED` có MP3 hợp lệ.
 5. App chuyển sang trang chi tiết POI và truyền mã QR làm nguồn điều hướng.
 6. Trang chi tiết tải narration đã publish và player tự phát sau khi tải thành công.
@@ -41,11 +41,11 @@ Khi backend dev trả `audio_url` ở `http://localhost:8000`, service sẽ thay
 
 ### Kịch bản kiểm thử
 
-- QR `HAN-VAN-MIEU` của một POI đang `ACTIVE`: trả audio published.
+- Quét mã QR tải từ Web Admin cho một POI đang `ACTIVE` có audio published.
 - QR không tồn tại: hiển thị lỗi và nút quét lại.
 - Không có mạng: resolve POI và narration từ package offline đúng API origin; dùng chung quy tắc với Explore/Auto Narration, ưu tiên ngôn ngữ đang chọn rồi English.
 - Đóng màn hình khi request đang chạy: hủy request và không set state sau unmount.
-- Mã ngôn ngữ test hiện mặc định `en`, phù hợp với nội dung Văn Miếu đã publish.
+- Đổi ngôn ngữ trên Mobile rồi quét lại cùng mã. Nếu POI có audio published cho ngôn ngữ vừa chọn, app phát bản thuyết minh tương ứng.
 
 #### Checklist thủ công trên điện thoại
 
