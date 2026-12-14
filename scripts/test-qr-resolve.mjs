@@ -115,3 +115,38 @@ test("QR resolve maps online POI, narration, and audio to the player data", asyn
     durationSeconds: 60,
   });
 });
+
+test("QR resolve rejects a successful response without an audio asset", async () => {
+  const { resolveQrAudio } = createResolver({
+    fetchResponse: async () => Response.json({
+      ...onlineResponse,
+      narration: { ...onlineResponse.narration, audio: null },
+    }),
+  });
+
+  await assert.rejects(
+    resolveQrAudio(qrRequest, new AbortController().signal),
+    /Response QR thiếu audio đã xuất bản/,
+  );
+});
+
+test("QR resolve rejects audio durations that are negative or not numeric", async () => {
+  const cases = [
+    { duration: -1, message: /Thời lượng âm thanh từ backend không hợp lệ/ },
+    { duration: "60", message: /Thông tin file âm thanh từ backend không hợp lệ/ },
+  ];
+
+  for (const { duration, message } of cases) {
+    const { resolveQrAudio } = createResolver({
+      fetchResponse: async () => Response.json({
+        ...onlineResponse,
+        narration: {
+          ...onlineResponse.narration,
+          audio: { ...onlineResponse.narration.audio, audio_duration_sec: duration },
+        },
+      }),
+    });
+
+    await assert.rejects(resolveQrAudio(qrRequest, new AbortController().signal), message);
+  }
+});
