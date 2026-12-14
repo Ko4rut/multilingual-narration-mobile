@@ -44,6 +44,13 @@ Khi backend dev trả `audio_url` ở `http://localhost:8000`, service sẽ thay
 - QR `HAN-VAN-MIEU` của một POI đang `ACTIVE`: trả audio published.
 - QR không tồn tại: hiển thị lỗi và nút quét lại.
 - Không có mạng: resolve POI và narration từ package offline đúng API origin; dùng chung quy tắc với Explore/Auto Narration, ưu tiên ngôn ngữ đang chọn rồi English.
-- Quét cùng QR nhiều lần khi request đang xử lý: chỉ gửi một request.
 - Đóng màn hình khi request đang chạy: hủy request và không set state sau unmount.
 - Mã ngôn ngữ test hiện mặc định `en`, phù hợp với nội dung Văn Miếu đã publish.
+
+#### Checklist thủ công trên điện thoại
+
+Dùng app Mobile và Web Admin kết nối cùng backend test với database riêng. Chuẩn bị một POI đang `ACTIVE` có bản thuyết minh `PUBLISHED` kèm MP3 cho ngôn ngữ đang chọn trên Mobile.
+
+1. **Quyền camera và quét lại.** Mở tab QR Scan khi app chưa có quyền camera, từ chối quyền và kiểm tra màn hình hiện lời nhắc cấp quyền. Cấp quyền để mở camera, rồi giữ một mã QR không hợp lệ trước ống kính trong lúc app xử lý. Kiểm tra mỗi lần quét chỉ gửi một yêu cầu resolve. Khi báo lỗi, bấm **Quét lại** và kiểm tra camera nhận được mã tiếp theo.
+2. **QR từ Web đến Mobile.** Trong **POI Management**, mở chi tiết POI test và dùng **Download QR code** để tải PNG. Mở ảnh trên màn hình khác, dùng Mobile quét và kiểm tra app mở đúng POI rồi phát bản thuyết minh của ngôn ngữ đã chọn.
+3. **Ghi nhận lượt nghe.** Thực hiện lại lượt quét khi Mobile đang chạy bản dev có Metro. Kiểm tra log `[QR LISTENING] saved` xuất hiện một lần sau khi audio bắt đầu phát. Tạm dừng rồi tiếp tục để xác nhận không có log lưu lượt mới. Bấm **Phát lại** và kiểm tra log lưu xuất hiện với một ID mới.
