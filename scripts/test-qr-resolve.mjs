@@ -96,3 +96,22 @@ test("QR resolve rejects an empty QR or invalid language before network setup", 
   assert.equal(getApiBaseUrl.mock.callCount(), 0);
   assert.equal(fetchApi.mock.callCount(), 0);
 });
+
+test("QR resolve maps online POI, narration, and audio to the player data", async () => {
+  const { resolveQrAudio } = createResolver();
+
+  const audio = await resolveQrAudio(qrRequest, new AbortController().signal);
+
+  assert.deepEqual(audio, {
+    qrCode,
+    poiId,
+    poiName: "Văn Miếu",
+    contentId: "content-vi",
+    narrationTitle: "Giới thiệu Văn Miếu",
+    languageCode: "vi",
+    requestedLanguageCode: "vi",
+    isFallback: false,
+    audioUrl: `${apiBaseUrl}/api/v1/assets/audio/van-mieu.mp3`,
+    durationSeconds: 60,
+  });
+});
