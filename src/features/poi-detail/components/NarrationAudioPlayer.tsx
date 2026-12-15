@@ -63,20 +63,20 @@ export function NarrationAudioPlayer({
     durationToDisplay = status.duration;
   }
 
-  let playbackText = "Đang tải file thuyết minh...";
+  let playbackText = "Loading narration audio...";
 
   if (status.error !== null) {
-    playbackText = "Không thể tải MP3.";
+    playbackText = "Unable to load the MP3 file.";
   } else if (!status.isLoaded) {
-    playbackText = "Đang tải file thuyết minh...";
+    playbackText = "Loading narration audio...";
   } else if (status.isBuffering) {
-    playbackText = "Đang đệm dữ liệu âm thanh...";
+    playbackText = "Buffering audio...";
   } else if (status.playing) {
-    playbackText = "Đang phát thuyết minh";
+    playbackText = "Playing narration";
   } else if (status.didJustFinish) {
-    playbackText = "Đã phát xong";
+    playbackText = "Playback finished";
   } else {
-    playbackText = "Đã tạm dừng hoặc đang chờ phát";
+    playbackText = "Paused or ready to play";
   }
 
   let visibleError: string | null = null;
@@ -101,17 +101,17 @@ export function NarrationAudioPlayer({
     }
   }
 
-  let controlLabel = "Phát";
+  let controlLabel = "Play";
   let controlIcon: SymbolName = {
     ios: "play.fill",
     android: "play_arrow",
     web: "play_arrow",
   };
   if (status.playing) {
-    controlLabel = "Tạm dừng";
+    controlLabel = "Pause";
     controlIcon = { ios: "pause.fill", android: "pause", web: "pause" };
   } else if (hasFinished) {
-    controlLabel = "Phát lại";
+    controlLabel = "Replay";
     controlIcon = {
       ios: "arrow.counterclockwise",
       android: "replay",
@@ -143,7 +143,7 @@ export function NarrationAudioPlayer({
       <View style={styles.playerRow}>
         <View style={styles.playerDetails}>
           <ThemedText style={theme.typography.sectionTitle}>
-            Trình phát thuyết minh
+            Narration Player
           </ThemedText>
 
           <View style={styles.playbackStatus}>

@@ -80,9 +80,9 @@ export function useAudioPlayback(
         }
 
         if (cause instanceof Error) {
-          setErrorMessage("Không thể tự phát audio: " + cause.message);
+          setErrorMessage("Unable to start audio automatically: " + cause.message);
         } else {
-          setErrorMessage("Không thể tự phát audio trên thiết bị.");
+          setErrorMessage("Unable to start audio automatically on this device.");
         }
       }
     }
@@ -127,7 +127,7 @@ export function useAudioPlayback(
       setErrorMessage(null);
 
       if (!status.isLoaded) {
-        throw new Error("Audio vẫn đang được tải.");
+        throw new Error("Audio is still loading.");
       }
 
       // Nếu bài đã kết thúc, nhấn Phát sẽ phát lại từ đầu.
@@ -144,9 +144,9 @@ export function useAudioPlayback(
       player.play();
     } catch (cause) {
       if (cause instanceof Error) {
-        setErrorMessage("Không thể tiếp tục phát: " + cause.message);
+        setErrorMessage("Unable to resume playback: " + cause.message);
       } else {
-        setErrorMessage("Không thể tiếp tục phát âm thanh.");
+        setErrorMessage("Unable to resume audio playback.");
       }
     }
   }
@@ -156,7 +156,7 @@ export function useAudioPlayback(
       setErrorMessage(null);
 
       if (!status.isLoaded) {
-        throw new Error("Audio vẫn đang được tải.");
+        throw new Error("Audio is still loading.");
       }
 
       await player.seekTo(0);
@@ -166,9 +166,9 @@ export function useAudioPlayback(
       player.play();
     } catch (cause) {
       if (cause instanceof Error) {
-        setErrorMessage("Không thể phát lại: " + cause.message);
+        setErrorMessage("Unable to replay audio: " + cause.message);
       } else {
-        setErrorMessage("Không thể phát lại âm thanh.");
+        setErrorMessage("Unable to replay audio.");
       }
     }
   }
