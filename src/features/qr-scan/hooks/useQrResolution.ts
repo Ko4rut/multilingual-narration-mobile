@@ -48,6 +48,7 @@ export function useQrResolution() {
     setErrorMessage(null);
 
     try {
+      // Luồng QR 03 — Chờ kết quả online hoặc offline trước khi báo thành công cho QrScanScreen.
       const audio = await resolveQrAudio(
         {
           qr_code: qrCode,

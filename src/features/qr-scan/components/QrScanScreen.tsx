@@ -38,7 +38,7 @@ export default function QrScanScreen() {
   const handleQrCodeScanned = useCallback(
     function handleQrCodeScanned(qrCode: string): void {
       navigationStartedRef.current = false;
-      // The narration language follows the user's current Settings preference.
+      // Luồng QR 03 — Gửi mã vừa quét cùng ngôn ngữ du khách chọn trong Settings.
       void resolveScannedQr(qrCode, languageCode);
     },
     [languageCode, resolveScannedQr],

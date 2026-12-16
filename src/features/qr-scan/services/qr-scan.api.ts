@@ -281,6 +281,7 @@ export async function resolveQrAudio(
 
   let response: Response;
   try {
+    // Luồng QR 03 — API này tìm POI và bài thuyết minh. Lượt nghe được gửi sau khi phát.
     response = await fetch(apiBaseUrl + "/api/v1/pois/qr/resolve", {
       method: "POST",
       headers: {
