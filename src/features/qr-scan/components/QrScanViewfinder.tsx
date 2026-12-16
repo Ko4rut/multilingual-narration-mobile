@@ -22,6 +22,7 @@ function renderScannerContent(
   styles: ReturnType<typeof createStyles>,
   theme: ReturnType<typeof useTheme>
 ) {
+  // Luồng QR 01 — Có quyền mới mở camera. Nếu chưa có, tab vẫn hiện nút “Bật Camera”.
   if (hasPermission) {
     return (
       <CameraView

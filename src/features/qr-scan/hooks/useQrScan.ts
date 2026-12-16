@@ -11,6 +11,7 @@ export function useQrScan(onQrCodeScanned: (qrCode: string) => void) {
   const requestedPermissionRef = useRef<boolean>(false);
   const scanLockedRef = useRef<boolean>(false);
 
+  // Luồng QR 01 — Tự xin quyền một lần khi hệ điều hành còn cho phép hỏi.
   useEffect(function requestCameraPermissionEffect() {
     if (permission === null) {
       return;
