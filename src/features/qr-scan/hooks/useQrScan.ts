@@ -45,7 +45,8 @@ export function useQrScan(onQrCodeScanned: (qrCode: string) => void) {
         return;
       }
 
-      // Khóa ngay, trước khi gọi callback, vì CameraView có thể gửi nhiều event.
+      // Luồng QR 02 — Khóa ngay sau mã đầu tiên có dữ liệu để các khung hình sau
+      // không gửi thêm yêu cầu trong khi ứng dụng đang xử lý mã này.
       scanLockedRef.current = true;
       onQrCodeScanned(scannedValue);
     },
