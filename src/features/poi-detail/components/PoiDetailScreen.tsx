@@ -44,6 +44,8 @@ export default function PoiDetailScreen({
   ) {
     narrationLanguageCode = sourceNarrationLanguageCode;
   }
+  // Luồng QR 06 — POI Detail tải lại địa điểm và bài thuyết minh theo ngôn ngữ đã tìm được.
+  // Hai yêu cầu có thể thất bại riêng nên mỗi phần có thông báo lỗi riêng.
   const { poi, errorMessage, isLoading } = useActivePoi(poiId);
   const {
     narration,

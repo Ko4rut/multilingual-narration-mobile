@@ -60,6 +60,8 @@ export default function QrScanScreen() {
       return;
     }
 
+    // Luồng QR 06 — Chỉ mở POI Detail khi đã tìm được bài thuyết minh.
+    // Truyền cả hai mã ngôn ngữ để màn hình biết khi nào cần báo đã dùng bản dự phòng.
     navigationStartedRef.current = true;
     router.push({
       pathname: "/poi/[id]",
