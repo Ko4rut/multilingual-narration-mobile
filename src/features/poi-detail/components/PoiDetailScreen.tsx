@@ -180,6 +180,7 @@ export default function PoiDetailScreen({
         />
       );
     }
+    // Luồng QR 07 — Dùng ID của bài thực sự sắp phát để ghi lượt nghe từ mã QR.
     if (sourceQrCode !== undefined) {
       player = (
         <QrAudioPlayer

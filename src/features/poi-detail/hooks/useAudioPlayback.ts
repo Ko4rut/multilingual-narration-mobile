@@ -27,7 +27,7 @@ export function useAudioPlayback(
   audioUrl: string,
   onPlaybackStarted: () => void,
 ): AudioPlaybackController {
-  // Chỉ tạo một player cho URL hiện tại, dùng streaming từ backend.
+  // Nguồn âm thanh có thể là URL online hoặc đường dẫn tệp trong gói offline.
   const player = useAudioPlayer(audioUrl, {
     updateInterval: 500,
     downloadFirst: false,
@@ -41,7 +41,7 @@ export function useAudioPlayback(
   const lastReportedSequenceRef = useRef<number>(-1);
 
   useEffect(function startAudioAfterLoadEffect() {
-    // Không tự phát trước khi nguồn âm thanh được load thành công.
+    // Luồng QR 07 — Chỉ tự phát khi âm thanh đã tải và màn hình vẫn đang mở.
     if (!status.isLoaded) {
       return;
     }
