@@ -77,7 +77,7 @@ export default function QrScanScreen() {
   }, [resetResolution, resetScan, resolvedAudio, router, status]);
 
   function handleScanAgain(): void {
-    // Reset response trước khi mở camera, tránh xử lý lại kết quả cũ.
+    // Luồng QR 05 — Khi du khách bấm “Quét lại”, xóa lỗi rồi mở khóa camera.
     resetResolution();
     resetScan();
   }

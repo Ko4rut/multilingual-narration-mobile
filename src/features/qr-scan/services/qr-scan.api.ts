@@ -68,6 +68,8 @@ async function getRequestError(response: Response): Promise<QrResolveHttpError> 
     serverDetail = "";
   }
 
+  // Luồng QR 05 — Cùng là 404 nhưng chỉ lỗi thiếu bài thuyết minh cho phép thử offline.
+  // Nếu máy chủ xác nhận POI không còn hoạt động hoặc không tồn tại, báo lỗi để quét lại.
   if (response.status === 404) {
     if (serverDetail === NARRATION_NOT_FOUND_DETAIL) {
       return new QrResolveHttpError(
@@ -118,7 +120,7 @@ function parsePoiId(qrCode: string): string | null {
   return match[1];
 }
 
-/** Resolve QR từ package đã cài khi thiết bị không thể gọi backend. */
+// Luồng QR 05 — Đọc ID từ mã QR và tìm đúng POI trong các gói đã tải về máy.
 async function resolveOfflineQrAudio(
   qrCode: string,
   requestedLanguageCode: string,
@@ -294,6 +296,7 @@ export async function resolveQrAudio(
     if (signal.aborted) {
       throw cause;
     }
+    // Luồng QR 05 — Mất kết nối hoặc hết thời gian chờ thì thử gói offline.
     return resolveOfflineQrAudio(qrCode, languageCode, apiBaseUrl);
   } finally {
     clearTimeout(timeout);
@@ -301,6 +304,7 @@ export async function resolveQrAudio(
   }
 
   if (!response.ok) {
+    // Lỗi máy chủ (5xx) hoặc thiếu bản online phù hợp cũng dẫn tới nhánh offline.
     const requestError = await getRequestError(response);
     if (requestError.allowsOfflineFallback) {
       return resolveOfflineQrAudio(qrCode, languageCode, apiBaseUrl);

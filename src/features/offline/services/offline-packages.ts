@@ -278,7 +278,8 @@ export async function getLocalNarration(origin: string, poiId: string, languageC
   return null;
 }
 
-/** Dùng cùng quy tắc với backend: ưu tiên ngôn ngữ yêu cầu, sau đó English. */
+// Luồng QR 05 — Tìm trong gói đã tải theo ngôn ngữ yêu cầu, sau đó thử tiếng Anh.
+// Nếu cả hai đều thiếu, màn hình quét sẽ báo lỗi và cho phép quét lại.
 export async function getLocalNarrationWithLanguageFallback(
   origin: string,
   poiId: string,
