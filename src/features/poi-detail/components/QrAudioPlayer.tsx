@@ -31,7 +31,8 @@ export function QrAudioPlayer({
   durationSeconds,
 }: QrAudioPlayerProps) {
   const handlePlaybackStarted = useCallback(function recordListening(): void {
-    // Analytics chỉ là best-effort, không được làm gián đoạn phát audio.
+    // Luồng QR 08 — Gửi sự kiện trong khi audio tiếp tục phát.
+    // Nếu gửi lỗi, chỉ ghi cảnh báo. Hiện chưa có hàng đợi gửi lại.
     void recordQrListeningStart({ qrCode, poiContentId: contentId })
       .then(logSavedListening)
       .catch(warnListeningFailure);

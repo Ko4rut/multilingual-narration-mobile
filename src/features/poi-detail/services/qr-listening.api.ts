@@ -19,6 +19,8 @@ export async function recordQrListeningStart({
   qrCode,
   poiContentId,
 }: QrListeningStart): Promise<QrListeningAck> {
+  // Luồng QR 08 — scanned_at lấy thời điểm bắt đầu phát. Mỗi lượt có ID riêng,
+  // còn installation_id được dùng lại trên cùng bản cài ứng dụng.
   const now = new Date();
   const identity = await createListeningEventIdentity(now);
   const event = {

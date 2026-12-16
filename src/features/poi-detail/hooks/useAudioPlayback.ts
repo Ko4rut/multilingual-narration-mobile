@@ -105,8 +105,8 @@ export function useAudioPlayback(
     player.pause();
   }, [isFocused, player]);
 
-  // Count only actual playback starts, not QR scans or downloaded MP3 files.
-  // Pause/resume does not create a new session; replay from the start does.
+  // Luồng QR 08 — Đợi player xác nhận đang phát rồi mới báo một lần cho mỗi lượt.
+  // Tạm dừng rồi tiếp tục giữ nguyên lượt. Phát lại từ đầu tạo lượt mới.
   useEffect(function reportActualPlaybackStartEffect() {
     if (!isFocused || !status.playing) {
       return;
